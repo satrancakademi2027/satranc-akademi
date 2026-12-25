@@ -1,5 +1,8 @@
 name: Build desktop & mobile
 
+permissions:
+  contents: write
+
 on:
   push:
     tags: ['v*']
@@ -14,6 +17,8 @@ jobs:
         with: { node-version: 20, cache: npm }
       - run: npm ci || npm install
       - run: npm run build:win
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - uses: actions/upload-artifact@v4
         with:
           name: SatrancAkademi-Windows-exe
@@ -31,6 +36,8 @@ jobs:
         with: { node-version: 20, cache: npm }
       - run: npm ci || npm install
       - run: npm run build:linux
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - uses: actions/upload-artifact@v4
         with:
           name: SatrancAkademi-Linux-AppImage
@@ -46,7 +53,17 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
-      - uses: android-actions/setup-android@v3
+      - name: Install Android SDK packages
+        run: |
+          set -e
+          SDK=$HOME/android-sdk
+          mkdir -p $SDK/cmdline-tools
+          curl -sL -o /tmp/cmdtools.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+          unzip -q /tmp/cmdtools.zip -d $SDK/cmdline-tools
+          mv $SDK/cmdline-tools/cmdline-tools $SDK/cmdline-tools/latest
+          yes | $SDK/cmdline-tools/latest/bin/sdkmanager --sdk_root=$SDK --licenses >/dev/null 2>&1 || true
+          $SDK/cmdline-tools/latest/bin/sdkmanager --sdk_root=$SDK "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          echo "ANDROID_HOME=$SDK" >> $GITHUB_ENV
       - name: Build debug APK from web assets
         run: |
           set -e
