@@ -1,0 +1,1485 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Satranç Öğren — Ali'nin Tahtası</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  :root{--bg:#1f1d1a;--card:#2b2723;--card2:#35302a;--text:#f5efe6;--muted:#b8ab9a;--accent:#81b64c;--accent2:#a3d97a;--gold:#f0c040;--light:#f0d9b5;--dark:#b58863;--red:#e05a4e}
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text);padding:14px 14px 28px;max-width:560px;margin:0 auto}
+  header{text-align:center;padding:6px 0 10px}
+  h1{font-size:26px;margin:2px 0 4px}
+  .sub{color:var(--muted);font-size:14px;margin:0}
+  .tabs{display:flex;gap:8px;margin:12px 0}
+  .tab{flex:1;padding:12px;border-radius:12px;border:2px solid #4a443c;background:var(--card);color:var(--text);font-size:16px;font-weight:700;cursor:pointer}
+  .tab.active{background:var(--accent);border-color:var(--accent);color:#fff}
+  .board-wrap{background:var(--card);border-radius:16px;padding:10px}
+  .player{display:flex;align-items:center;gap:10px;padding:6px 4px;font-weight:700;font-size:15px}
+  .avatar{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:19px;background:#111}
+  .turn-dot{width:10px;height:10px;border-radius:50%;background:#555;display:inline-block}
+  .turn-dot.on{background:var(--accent2);box-shadow:0 0 8px var(--accent2)}
+  #board{display:grid;grid-template-columns:repeat(8,1fr);border-radius:8px;overflow:hidden;user-select:none;touch-action:manipulation}
+  .sq{aspect-ratio:1;display:grid;place-items:center;font-size:clamp(26px,8.5vw,44px);line-height:1;cursor:pointer;position:relative}
+  .sq.light{background:var(--light)} .sq.dark{background:var(--dark)}
+  .sq.selected{box-shadow:inset 0 0 0 4px var(--gold)}
+  .sq.last{background:#cdd26a !important}
+  .sq .dot{position:absolute;width:28%;height:28%;border-radius:50%;background:rgba(20,90,20,.45);pointer-events:none;animation:pulse 1s infinite alternate}
+  .sq.capture::after{content:"";position:absolute;inset:4%;border:5px solid rgba(200,30,20,.75);border-radius:50%;pointer-events:none}
+  @keyframes pulse{from{transform:scale(.8);opacity:.7}to{transform:scale(1.15);opacity:1}}
+  .piece-w{color:#fff;text-shadow:0 1px 2px #000,0 0 3px #000}
+  .piece-b{color:#14100c;text-shadow:0 1px 1px rgba(255,255,255,.35)}
+  .sq.check{box-shadow:inset 0 0 0 5px var(--red), inset 0 0 22px var(--red)}
+  .coord{position:absolute;font-size:10px;font-weight:700;opacity:.75;pointer-events:none}
+  .coord.f{right:3px;bottom:2px}.coord.r{left:3px;top:2px}
+  .light .coord{color:#8a6a45}.dark .coord{color:#f0d9b5}
+  #status{text-align:center;font-weight:800;font-size:17px;padding:10px 4px 2px;min-height:26px}
+  #message{background:#3a342c;border-left:5px solid var(--gold);border-radius:10px;padding:12px 14px;margin:10px 0;font-size:15px;line-height:1.45}
+  #message b{color:var(--accent2)}
+  .btns{display:flex;gap:8px;margin:10px 0}
+  button.action{flex:1;padding:13px 8px;border-radius:12px;border:none;background:var(--accent);color:#fff;font-size:15px;font-weight:800;cursor:pointer}
+  button.action.secondary{background:var(--card2);color:var(--text);border:2px solid #554e44}
+  button.action:disabled{opacity:.45}
+  button.action:active{transform:scale(.98)}
+  .history{background:var(--card);border-radius:12px;padding:10px 14px;font-size:14px;color:var(--muted);min-height:44px;line-height:1.6}
+  .history b{color:var(--text)}
+  .hidden{display:none}
+  .mode-title {font-size:14px; color:var(--muted); margin:12px 3px 7px; font-weight:700}
+  .modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-bottom:12px}
+  .modes .mode.magnus{border-color:#8a6a20;background:#3a311d}
+  .modes .mode.magnus.active{background:#57451d;border-color:#f0c040;color:#ffe9a8}
+  /* Açılış ekranı */
+  #splash{position:fixed;inset:0;z-index:100;background:radial-gradient(circle at 50% 30%,#3a332a 0%,#171512 68%);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;transition:opacity .6s ease;cursor:pointer}
+  #splash.gone{opacity:0;pointer-events:none}
+  .splash-knight{font-size:92px;line-height:1;color:#f5efe6;animation:splashIn 1.1s cubic-bezier(.2,1.4,.4,1) both;text-shadow:0 10px 34px rgba(0,0,0,.65)}
+  .splash-title{font-size:clamp(30px,9vw,44px);font-weight:900;letter-spacing:.02em;margin:12px 0 4px;animation:splashIn .9s .2s cubic-bezier(.2,1.4,.4,1) both}
+  .splash-sub{color:#d8c9ad;font-size:15px;margin:0;animation:splashIn .9s .4s ease both}
+  .splash-bar{width:min(260px,70vw);height:6px;background:#3b352d;border-radius:99px;overflow:hidden;margin:26px 0 12px}
+  .splash-fill{height:100%;width:0;background:linear-gradient(90deg,#81b64c,#f0c040);animation:load 2.2s .3s ease forwards}
+  .splash-skip{color:#9b8f7d;font-size:13px;animation:pulseSoft 1.2s infinite alternate}
+  @keyframes splashIn{from{opacity:0;transform:translateY(26px) scale(.82)}to{opacity:1;transform:none}}
+  @keyframes load{to{width:100%}}
+  @keyframes pulseSoft{from{opacity:.45}to{opacity:1}}
+  #mainMenu{position:fixed;inset:0;z-index:90;background:radial-gradient(circle at 50% 25%,#343027,#151411 75%);overflow:auto;padding:28px 20px;display:flex;align-items:center;justify-content:center}
+  #mainMenu.hidden{display:none}
+  .menu-card{max-width:450px;width:100%;text-align:center}.menu-mark{font-size:72px;color:#f0c040}.menu-title{font-size:30px;font-weight:900;margin:0}.menu-sub{color:var(--muted);line-height:1.5}.menu-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:24px}.menu-actions button{background:#39342c;border:1px solid #5a5142;border-radius:14px;padding:16px 8px;color:#fff;font-weight:800;font-size:15px;cursor:pointer}.menu-actions button:first-child{background:#719e42;border-color:#719e42}.menu-actions button.full{grid-column:1/-1}.menu-actions small{display:block;font-weight:400;color:#e4dbc9;font-size:12px;margin-top:5px}
+  .sound-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0 2px}
+  .sound-btn{flex:0 0 auto;background:var(--card2);color:var(--text);border:2px solid #554e44;border-radius:12px;padding:10px 14px;font-weight:800;cursor:pointer;font-size:14px}
+  .sound-btn.off{opacity:.55}
+  #puzzleBoard{display:grid;grid-template-columns:repeat(8,1fr);border-radius:8px;overflow:hidden;user-select:none;touch-action:manipulation}
+  .quest{background:linear-gradient(135deg,#3a2f1c,#2e2a22);border:1px solid #8a6a20;border-radius:14px;padding:12px 14px;margin:10px 0;font-size:14px;line-height:1.55}
+  .quest b{color:#f0c040}
+  .quest .prog{height:8px;background:#221d16;border-radius:99px;overflow:hidden;margin-top:8px}
+  .quest .prog>div{height:100%;background:#f0c040;transition:width .4s}
+  .puzzle-head{display:flex;gap:8px;margin:14px 0 8px;align-items:center;flex-wrap:wrap}
+  .puzzle-head h2{margin:0;font-size:20px}
+  .puzzle-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+  .puzzle-tabs button{background:var(--card);color:var(--text);border:2px solid #4a443c;border-radius:99px;padding:8px 12px;font-weight:800;cursor:pointer;font-size:13px}
+  .puzzle-tabs button.active{border-color:#f0c040;background:#3a311d;color:#ffe9a8}
+  .stars{color:#f0c040;font-size:17px;letter-spacing:2px}
+  .task-list{margin:8px 0;padding-left:20px;line-height:1.6}
+  .checkline{display:flex;gap:8px;align-items:flex-start;margin:7px 0;font-size:14px;line-height:1.45}
+  .checkline input{width:20px;height:20px;accent-color:#81b64c;flex:0 0 auto;margin-top:1px}
+  @media (prefers-reduced-motion: reduce){.splash-knight,.splash-title,.splash-sub,.splash-fill{animation:none}.splash-fill{width:100%}}
+  .mode{background:var(--card);color:var(--text);border:2px solid #4a443c;border-radius:12px;padding:10px 3px;cursor:pointer;font-weight:800;font-size:14px;min-width:0}
+  .mode small{display:block;margin-top:4px;color:var(--muted);font-size:11px;font-weight:500}
+  .mode.active{background:#33402a;border-color:var(--accent)}
+  .mode-desc{color:#ddd1c0;font-size:13px;line-height:1.5;padding:0 2px 10px}
+  .sq{border:0;padding:0;font-family:inherit}
+  .sq:focus-visible {outline:3px solid #1e75d8;outline-offset:-4px;z-index:1}
+  .accordion{margin:8px 0;border:1px solid #51483d;border-radius:12px;overflow:hidden;background:#332d27}
+  .accordion summary{cursor:pointer;padding:13px;font-weight:800;font-size:15px;list-style:none}
+  .accordion summary:after{content:'+';float:right;color:var(--accent2);font-size:20px}
+  .accordion[open] summary:after{content:'−'}
+  .accordion .text{padding:0 14px 12px;font-size:14px;line-height:1.6;color:#e8ddcb}
+  .accordion p{font-size:14px;line-height:1.6}
+  .promo-modal{position:fixed;inset:0;background:#000b;z-index:10;display:flex;align-items:center;justify-content:center;padding:20px}
+  .promo-modal.hidden{display:none}
+  .promo-panel{background:#35302a;border-radius:18px;padding:20px;max-width:360px;width:100%;text-align:center}
+  .promo-buttons{display:flex;gap:8px;justify-content:center;margin-top:12px}
+  .promo-buttons button{background:#f0d9b5;border:0;border-radius:10px;font-size:35px;padding:8px 12px;cursor:pointer}
+  /* Dersler */
+  .piece-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+  .piece-card{background:var(--card);border:2px solid #4a443c;border-radius:14px;padding:12px 6px;text-align:center;cursor:pointer;color:var(--text)}
+  .piece-card.active{border-color:var(--accent);background:#33402a}
+  .piece-card .big{font-size:38px;line-height:1}
+  .piece-card .name{font-weight:800;font-size:15px;margin-top:6px}
+  .piece-card .val{font-size:12px;color:var(--muted)}
+  .lesson{background:var(--card);border-radius:16px;padding:16px}
+  .lesson h2{margin:0 0 6px;font-size:20px}
+  .lesson p{line-height:1.55;font-size:15px;color:#e8ddcb}
+  .mini{display:grid;grid-template-columns:repeat(5,1fr);width:min(280px,80vw);margin:14px auto;border-radius:8px;overflow:hidden}
+  .mini .sq{font-size:30px;cursor:default}
+  .mini .sq .dot{animation:pulse .8s infinite alternate}
+  .tip{background:#2e3d24;border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.5}
+  .tip b{color:var(--accent2)}
+  footer{text-align:center;color:var(--muted);font-size:12px;margin-top:18px;line-height:1.5}
+  .badge{display:inline-block;background:var(--accent);color:#fff;font-size:12px;font-weight:800;padding:3px 9px;border-radius:20px;vertical-align:middle}
+</style>
+</head>
+<body>
+<div id="splash" role="button" tabindex="0" aria-label="Açılış ekranını geç" onclick="dismissSplash()">
+  <div class="splash-knight" aria-hidden="true">♞</div>
+  <div class="splash-title">SATRANÇ ÖĞREN</div>
+  <p class="splash-sub">Ali’nin Tahtası · Bota karşı öğren, pratik yap, ustalaş</p>
+  <div class="splash-bar" aria-hidden="true"><div class="splash-fill"></div></div>
+  <div class="splash-skip">Geçmek için dokun…</div>
+</div>
+<div id="mainMenu" class="hidden" aria-label="Ana menü">
+  <div class="menu-card">
+    <div class="menu-mark">♞</div><h2 class="menu-title">SATRANÇ ÖĞREN</h2>
+    <p class="menu-sub">Nereden başlamak istersin?</p>
+    <div class="menu-actions">
+      <button onclick="menuChoose('learning')">▶ Botla Oyna<small>Öğrenme ve pratik</small></button>
+      <button onclick="menuChoose('local')">👥 İki Kişilik<small>Aynı cihazda</small></button>
+      <button onclick="menuChoose('magnus')">👑 Magnus Avcısı<small>İleri eğitim</small></button>
+      <button onclick="menuChoose('puzzle')">🧩 Taktik<small>Bulmacalar</small></button>
+      <button class="full" onclick="menuChoose('lesson')">📚 Dersler ve Taşlar</button>
+    </div>
+  </div>
+</div>
+<header>
+  <h1>♞ Satranç Öğren</h1>
+  <p class="sub">Taşa dokun, gidebileceği yerleri gör ve satranç öğren!</p><button type="button" class="sound-btn" style="margin-top:9px" onclick="openMainMenu()">☰ Ana Menü</button>
+</header>
+
+<div class="tabs">
+  <button class="tab active" id="tabPlay" onclick="showTab('play')">▶️ Oyna</button>
+  <button class="tab" id="tabLesson" onclick="showTab('lesson')">📚 Taş Dersleri</button>
+  <button class="tab" id="tabPuzzle" onclick="showTab('puzzle')">🧩 Taktik</button>
+</div>
+
+<!-- OYUN -->
+<div id="playView">
+  <div class="mode-title" id="modeTitle">Bota karşı oyun modu</div>
+  <div class="modes" aria-label="Oyun modu">
+    <button class="mode active" data-mode="learning" onclick="changeMode('learning')">🌱 Öğrenme<small>Kolay bot + rehber</small></button>
+    <button class="mode" data-mode="practice" onclick="changeMode('practice')">🎯 Pratik<small>Orta bot + öneriler</small></button>
+    <button class="mode" data-mode="competitive" onclick="changeMode('competitive')">🏆 Rekabetçi<small>Daha güçlü bot</small></button>
+    <button class="mode magnus" data-mode="magnus" onclick="changeMode('magnus')">👑 Magnus Avcısı<small>Taktik + oyun sonu görevleri</small></button>
+    <button class="mode" data-mode="local" onclick="changeMode('local')">👥 İki Kişilik<small>Aynı cihazda beyaz ve siyah</small></button>
+  </div>
+  <div class="mode-desc" id="modeDesc"></div>
+  <div class="board-wrap">
+    <div class="player" id="topPlayer"><span class="avatar" id="topAvatar">🤖</span> <span id="topPlayerName">Bot</span> <span class="badge" id="botLevel">Kolay</span> <span class="turn-dot" id="botDot"></span><span id="capturedByBot" style="margin-left:auto;font-size:18px"></span></div>
+    <div id="board"></div>
+    <div class="player" id="bottomPlayer"><span class="avatar" id="bottomAvatar">😊</span> <span id="bottomPlayerName">Sen (Beyaz)</span> <span class="turn-dot on" id="youDot"></span><span id="capturedByYou" style="margin-left:auto;font-size:18px"></span></div>
+  </div>
+  <div class="sound-row">
+    <button type="button" class="sound-btn" id="rotateBtn" onclick="rotateBoard()" aria-pressed="false">↻ Tahtayı döndür</button>
+    <button type="button" class="sound-btn" id="soundBtn" onclick="toggleSound()" aria-pressed="true">🔊 Sesler açık</button>
+    <span style="color:var(--muted);font-size:12px">Sesler bu cihazda saklanır.</span>
+  </div>
+  <div id="magnusQuest" class="quest hidden"></div>
+  <div id="status">Senin sıran — bir taş seç!</div>
+  <div id="message">👋 Hoş geldin! Önce bir <b>piyona</b> dokun, sonra parlayan karelerden birine dokunarak hamleni yap. Nasıl oynandığını merak edersen yukarıdan <b>Taş Dersleri</b> bölümüne bak.</div>
+  <div class="btns">
+    <button class="action secondary" id="undoBtn" onclick="undoRound()">↩️ Geri Al</button>
+    <button class="action secondary" id="hintBtn" onclick="giveHint()">💡 İpucu</button>
+    <button class="action" onclick="newGame()">🆕 Yeni Oyun</button>
+  </div>
+  <div class="history" id="history"><b>Hamleler:</b> Henüz hamle yok.</div>
+  <button class="action secondary" id="drawBtn" onclick="claimDraw()" style="display:none;margin-top:8px;width:100%">🤝 Beraberlik talep et</button>
+</div>
+
+<!-- DERSLER -->
+<div id="lessonView" class="hidden">
+  <p style="color:var(--muted);font-size:14px;text-align:center;margin:2px 0 10px">Bir taşa dokun — nasıl hareket ettiğini göreceksin.</p>
+  <div class="piece-grid" id="pieceGrid"></div>
+  <div class="lesson" id="lessonBox"></div>
+  <h2 style="font-size:20px;margin:22px 4px 8px">📖 Sıfırdan satranç rehberi</h2>
+  <p style="color:var(--muted);font-size:14px">Başlığa dokun ve dersi aç. İstediğin zaman bota karşı oynamaya dön.</p>
+  <div id="completeLessons"></div>
+</div>
+
+<!-- TAKTİK BULMACALARI -->
+<div id="puzzleView" class="hidden">
+  <div class="puzzle-head"><h2>🧩 Taktik bulmacaları</h2><span class="stars" id="puzzleStars" aria-label="Toplam yıldız"></span></div>
+  <p style="color:var(--muted);font-size:14px;line-height:1.55;margin-top:0">Her bulmacada doğru hamleyi bul. Yanlış kareye dokunursan ses çıkar ve küçük bir ipucu alırsın; yıldızın düşer. Hepsini çözmek, Magnus Avcısı maçlarında işe yarayan refleksi kazandırır.</p>
+  <div class="puzzle-tabs" id="puzzleTabs"></div>
+  <div class="board-wrap"><div id="puzzleBoard"></div></div>
+  <div class="lesson">
+    <h2 id="puzzleTitle"></h2>
+    <p id="puzzleText"></p>
+    <div id="puzzleMsg" style="font-weight:800;min-height:22px"></div>
+  </div>
+  <div class="btns">
+    <button class="action secondary" onclick="loadPuzzle(currentPuzzle)">↺ Yeniden dene</button>
+    <button class="action" onclick="nextPuzzle()">Sonraki bulmaca →</button>
+  </div>
+  <div class="lesson" style="margin-top:6px">
+    <h2>👑 Magnus Avcısı eğitim programı</h2>
+    <p>Gerçek bir dünya şampiyonunu yenmek garanti edilemez; ama güçlü oyuna yaklaşan bir düşünme sistemi öğrenilebilir. Bu bölüm, uygulamayı kapatsan bile kaldığın yerden sürsün diye cihazında saklanır.</p>
+    <div id="programList"></div>
+  </div>
+  <div class="lesson" style="margin-top:6px">
+    <h2>🎓 İleri seviye dersler</h2>
+    <p style="color:var(--muted)">Açılış tuzağı örneği, somut taktik, oyun sonu tekniği ve ciddi çalışma rutini. Başlığa dokunup aç.</p>
+    <div id="advancedLessons"></div>
+  </div>
+</div>
+
+<div id="promotionModal" class="promo-modal hidden" role="dialog" aria-modal="true" aria-label="Piyon terfisi">
+  <div class="promo-panel"><h2>Piyonun terfi etti!</h2><p>Hangi taşa dönüşsün?</p><div class="promo-buttons" id="promotionButtons"></div></div>
+</div>
+<footer>♞ Satranç Öğren — Ali’nin Tahtası<br>Şahını koru, rakibin şahını mat et!<br>Telefonunda ana ekrana ekleyip uygulama gibi kullanabilirsin.</footer>
+
+<script>
+// ---------- Sabitler ----------
+const PIECES = {
+  p:{name:'Piyon', sym:'♙', symB:'♟', val:1, letter:'P',
+     desc:'Satrançtaki en küçük ama en cesur taş! Hep <b>ileri</b> gider, asla geri dönmez.',
+     moves:'Düz ileri 1 kare. Oyuna ilk kez çıkarken <b>2 kare</b> de gidebilir. Taş almak için <b>çapraz</b> ileri gider (düz gidemez!). Karşı tarafın en sonuna ulaşırsa <b>vezir, kale, fil veya ata</b> dönüşür — buna terfi denir!',
+     tip:'Piyonlar şahın önünde bir duvar gibidir. Ortadaki piyonları ilerletmek hem alan açar hem vezirine yol verir.'},
+  n:{name:'At', sym:'♘', symB:'♞', val:3, letter:'A',
+     desc:'Diğer taşların <b>üzerinden atlayabilen tek taş!</b> Önündeki taşlar onu hiç durduramaz.',
+     moves:'<b>L harfi</b> çizer: 2 kare düz, 1 kare yana (ya da 1 düz, 2 yana). Yani hep “2+1” hareket eder. Çapraz ya da düz gidemez.',
+     tip:'Atlar özellikle tahtanın ortasında çok güçlüdür. Kenardaki at neredeyse oyundan çıkmış sayılır — ortada tut!'},
+  b:{name:'Fil', sym:'♗', symB:'♝', val:3, letter:'F',
+     desc:'Kuşbakışı çaprazların efendisi. Uzun mesafe koşucusu gibi çalışır.',
+     moves:'<b>Çapraz</b> istediği kadar kare gider; önüne bir taş çıkarsa onun üzerinden atlayamaz. Düz (yatay/dikey) hiç gidemez. Her fil sadece doğduğu renkteki karelerde dolaşır.',
+     tip:'İki filin birlikteyken gücü ikiye katlanır. Birini erken kaybetme!'},
+  r:{name:'Kale', sym:'♖', symB:'♜', val:5, letter:'K',
+     desc:'Kule gibi dimdik, dümdüz ve çok güçlü. Oyunun sonunda yıldızı parlar.',
+     moves:'<b>Yatay veya dikey</b> istediği kadar kare gider. Çapraz gidemez. Başlangıçta köşelerde durur.',
+     tip:'Kaleleri ortadaki açık hatlara (dosyalara) yerleştir. Şahını korumak için “rok” hamlesiyle kaleyi de merkeze getirmiş olursun.'},
+  q:{name:'Vezir', sym:'♕', symB:'♛', val:9, letter:'V',
+     desc:'Tahtanın en güçlü taşı! Kale + Filin güçlerinin birleşimi. Onu koru!',
+     moves:'<b>Her yöne</b> istediği kadar kare: düz, yatay ve çapraz. Tek yapamadığı hareket atın L hareketidir.',
+     tip:'Veziri çok erken çıkarma — rakip taşların onu kovalayarak tempo kazanmasına izin verme. Ortaya çıkmadan önce piyonları ve atları geliştir.'},
+  k:{name:'Şah', sym:'♔', symB:'♚', val:100, letter:'Ş',
+     desc:'En önemli taş! O giderse oyun biter. O yüzden onu her şeyden çok korursun.',
+     moves:'<b>Her yöne sadece 1 kare</b> gider. Tehlikeli kareye giremez. Bir de özel hamlesi var: <b>Rok</b> — kale ile birlikte hareket edip şahı köşeye saklar.',
+     tip:'Oyunun başında şahı rok ile köşeye sakla. Rakip şahı tehdit ederse bu “<b>şah</b>” demektir; hemen kaç, engelle ya da saldıranı al!'}
+};
+const VALUES = {p:1,n:3,b:3,r:5,q:9,k:100};
+const FILES='abcdefgh';
+
+// ---------- Tahta durumu ----------
+let board, turn, castling, enPassant, selected, legalCache, historySnapshots, moveLog, captured, gameOver, lastMove, botTimer;
+let gameMode='learning', pendingPromotion=null, halfMoves=0, positionKeys=[];
+let boardRotated=false;
+let audioCtx=null, soundOn=true;
+try{ soundOn=localStorage.getItem('chessSound')!=='off'; }catch(e){}
+let puzzleSolved={}, programDone={}, currentPuzzle=0, puzzleStarsEarned=0, puzzleMistakes=0, puzzleSolvedNow=false;
+try{ puzzleSolved=JSON.parse(localStorage.getItem('chessPuzzles')||'{}'); }catch(e){ puzzleSolved={}; }
+try{ programDone=JSON.parse(localStorage.getItem('chessProgram')||'{}'); }catch(e){ programDone={}; }
+
+function initialBoard(){
+  const back=['r','n','b','q','k','b','n','r'];
+  const b=new Array(64).fill(null);
+  for(let i=0;i<8;i++){
+    b[i]={t:back[i],c:'b'}; b[8+i]={t:'p',c:'b'};
+    b[48+i]={t:'p',c:'w'}; b[56+i]={t:back[i],c:'w'};
+  }
+  return b;
+}
+function idx(r,c){return r*8+c}
+function row(i){return Math.floor(i/8)} function col(i){return i%8}
+function inside(r,c){return r>=0&&r<8&&c>=0&&c<8}
+function sqName(i){return FILES[col(i)]+(8-row(i))}
+function cloneBoard(b){return b.map(p=>p?{...p}:null)}
+
+function isAttacked(bd, target, by){
+  const tr=row(target), tc=col(target);
+  // piyon
+  const pr = by==='w' ? tr+1 : tr-1;
+  for(const dc of [-1,1]){ if(inside(pr,tc+dc)){ const p=bd[idx(pr,tc+dc)]; if(p&&p.t==='p'&&p.c===by) return true; } }
+  // at
+  for(const [dr,dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]){
+    if(inside(tr+dr,tc+dc)){ const p=bd[idx(tr+dr,tc+dc)]; if(p&&p.t==='n'&&p.c===by) return true; } }
+  // şah
+  for(let dr=-1;dr<=1;dr++) for(let dc=-1;dc<=1;dc++){ if(!dr&&!dc) continue;
+    if(inside(tr+dr,tc+dc)){ const p=bd[idx(tr+dr,tc+dc)]; if(p&&p.t==='k'&&p.c===by) return true; } }
+  // kayanlar
+  const slide=(dirs,types)=>{ for(const [dr,dc] of dirs){ let r=tr+dr,c=tc+dc;
+    while(inside(r,c)){ const p=bd[idx(r,c)]; if(p){ if(p.c===by&&types.includes(p.t)) return true; break; } r+=dr;c+=dc; } } return false; };
+  if(slide([[-1,0],[1,0],[0,-1],[0,1]],['r','q'])) return true;
+  if(slide([[-1,-1],[-1,1],[1,-1],[1,1]],['b','q'])) return true;
+  return false;
+}
+function findKing(bd,color){ for(let i=0;i<64;i++){ const p=bd[i]; if(p&&p.t==='k'&&p.c===color) return i; } return -1; }
+function inCheck(bd,color){ const k=findKing(bd,color); return k>=0 && isAttacked(bd,k,color==='w'?'b':'w'); }
+
+function pseudoMoves(bd, from, cast, ep){
+  const p=bd[from]; if(!p) return [];
+  const r=row(from), c=col(from), moves=[];
+  const add=(to,extra)=>moves.push({from,to,...(extra||{})});
+  if(p.t==='p'){
+    const dir = p.c==='w' ? -1 : 1;
+    const startRow = p.c==='w' ? 6 : 1;
+    const promoRow = p.c==='w' ? 0 : 7;
+    if(inside(r+dir,c) && !bd[idx(r+dir,c)]){
+      add(idx(r+dir,c), r+dir===promoRow?{promo:'q'}:{});
+      if(r===startRow && !bd[idx(r+2*dir,c)]) add(idx(r+2*dir,c));
+    }
+    for(const dc of [-1,1]){
+      if(!inside(r+dir,c+dc)) continue;
+      const to=idx(r+dir,c+dc), t=bd[to];
+      if(t && t.c!==p.c) add(to, r+dir===promoRow?{promo:'q'}:{});
+      else if(to===ep) add(to,{ep:true});
+    }
+  } else if(p.t==='n'){
+    for(const [dr,dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]){
+      if(!inside(r+dr,c+dc)) continue; const to=idx(r+dr,c+dc), t=bd[to];
+      if(!t||t.c!==p.c) add(to);
+    }
+  } else if(p.t==='k'){
+    for(let dr=-1;dr<=1;dr++) for(let dc=-1;dc<=1;dc++){ if(!dr&&!dc) continue;
+      if(!inside(r+dr,c+dc)) continue; const to=idx(r+dr,c+dc), t=bd[to];
+      if(!t||t.c!==p.c) add(to);
+    }
+    // Rok
+    const home = p.c==='w' ? 60 : 4;
+    if(from===home && !inCheck(bd,p.c)){
+      const enemy = p.c==='w'?'b':'w';
+      const tryRook=(kingSide)=>{
+        const rights = kingSide ? cast[p.c+'K'] : cast[p.c+'Q'];
+        if(!rights) return;
+        const rookFrom = kingSide ? home+3 : home-4;
+        const rookTo = kingSide ? home+1 : home-1;
+        const kingTo = kingSide ? home+2 : home-2;
+        const rp=bd[rookFrom]; if(!rp||rp.t!=='r'||rp.c!==p.c) return;
+        const squares = kingSide ? [home+1,home+2] : [home-1,home-2,home-3];
+        if(squares.some(s=>bd[s])) return;
+        const pass = kingSide ? [home+1,home+2] : [home-1,home-2];
+        if(pass.some(s=>isAttacked(bd,s,enemy))) return;
+        add(kingTo,{castle:kingSide?'K':'Q',rookFrom,rookTo});
+      };
+      tryRook(true); tryRook(false);
+    }
+  } else {
+    let dirs=[];
+    if(p.t==='b') dirs=[[-1,-1],[-1,1],[1,-1],[1,1]];
+    if(p.t==='r') dirs=[[-1,0],[1,0],[0,-1],[0,1]];
+    if(p.t==='q') dirs=[[-1,-1],[-1,1],[1,-1],[1,1],[-1,0],[1,0],[0,-1],[0,1]];
+    for(const [dr,dc] of dirs){ let rr=r+dr, cc=c+dc;
+      while(inside(rr,cc)){ const to=idx(rr,cc), t=bd[to];
+        if(!t) add(to); else { if(t.c!==p.c) add(to); break; }
+        rr+=dr; cc+=dc; } }
+  }
+  return moves;
+}
+
+function applyToBoard(bd, m){
+  const b=cloneBoard(bd), piece=b[m.from];
+  b[m.from]=null;
+  if(m.ep){ const capSq = idx(row(m.from), col(m.to)); b[capSq]=null; }
+  b[m.to] = m.promo ? {t:m.promo,c:piece.c} : piece;
+  if(m.castle){ b[m.rookTo]=b[m.rookFrom]; b[m.rookFrom]=null; }
+  return b;
+}
+
+function legalMovesFor(bd, from, cast, ep){
+  const p=bd[from]; if(!p) return [];
+  return pseudoMoves(bd,from,cast,ep).filter(m=>{
+    if(bd[m.to] && bd[m.to].t==='k') return false;
+    const nb=applyToBoard(bd,m);
+    return !inCheck(nb,p.c);
+  });
+}
+function allLegalMoves(bd,color,cast,ep){
+  let out=[];
+  for(let i=0;i<64;i++){ const p=bd[i]; if(p&&p.c===color) out=out.concat(legalMovesFor(bd,i,cast,ep)); }
+  return out;
+}
+function updateCastling(cast, bdBefore, m){
+  const c={...cast}, piece=bdBefore[m.from];
+  if(piece.t==='k'){ c[piece.c+'K']=false; c[piece.c+'Q']=false; }
+  const rookHome={56:'wQ',63:'wK',0:'bQ',7:'bK'};
+  if(rookHome[m.from]) c[rookHome[m.from]]=false;
+  if(rookHome[m.to]) c[rookHome[m.to]]=false;
+  return c;
+}
+function nextEnPassant(m, piece){
+  if(piece.t==='p' && Math.abs(row(m.to)-row(m.from))===2) return idx((row(m.to)+row(m.from))/2, col(m.from));
+  return null;
+}
+function snapshot(){
+  return {board:cloneBoard(board),turn,castling:{...castling},enPassant,historySnapshots:historySnapshots.length,moveLog:[...moveLog],captured:JSON.parse(JSON.stringify(captured)),lastMove:lastMove?{...lastMove}:null, halfMoves, positionKeys:[...positionKeys]};
+}
+function restore(s){
+  board=cloneBoard(s.board); turn=s.turn; castling={...s.castling}; enPassant=s.enPassant;
+  moveLog=[...s.moveLog]; captured=JSON.parse(JSON.stringify(s.captured)); lastMove=s.lastMove;
+  halfMoves=s.halfMoves; positionKeys=[...s.positionKeys];
+  selected=null; gameOver=false;
+}
+
+// ---------- Ses efektleri (Web Audio, dosyasız) ----------
+function ensureAudio(){
+  if(!soundOn) return null;
+  try{
+    if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state==='suspended') audioCtx.resume();
+    return audioCtx;
+  }catch(e){ return null; }
+}
+function tone(freq,dur,type,vol,when,slideTo){
+  const ctx=ensureAudio(); if(!ctx) return;
+  const t0=ctx.currentTime+(when||0);
+  const o=ctx.createOscillator(), g=ctx.createGain();
+  o.type=type||'sine'; o.frequency.setValueAtTime(freq,t0);
+  if(slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(20,slideTo),t0+dur);
+  g.gain.setValueAtTime(0.0001,t0);
+  g.gain.exponentialRampToValueAtTime(vol||0.16,t0+0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+  o.connect(g); g.connect(ctx.destination);
+  o.start(t0); o.stop(t0+dur+0.05);
+}
+function noiseBurst(dur,vol,freq,when){
+  const ctx=ensureAudio(); if(!ctx) return;
+  const t0=ctx.currentTime+(when||0);
+  const len=Math.max(1,Math.floor(ctx.sampleRate*dur));
+  const buf=ctx.createBuffer(1,len,ctx.sampleRate);
+  const d=buf.getChannelData(0);
+  for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*(1-i/len);
+  const src=ctx.createBufferSource(); src.buffer=buf;
+  const f=ctx.createBiquadFilter(); f.type='bandpass'; f.frequency.value=freq||900; f.Q.value=0.8;
+  const g=ctx.createGain(); g.gain.value=vol||0.25;
+  src.connect(f); f.connect(g); g.connect(ctx.destination); src.start(t0);
+}
+function playSound(kind){
+  if(!soundOn) return;
+  try{
+    if(kind==='select'){ tone(620,0.07,'sine',0.08); }
+    else if(kind==='move'){ noiseBurst(0.09,0.35,700); tone(190,0.10,'triangle',0.18,0,120); }
+    else if(kind==='capture'){ noiseBurst(0.13,0.45,500); tone(150,0.16,'triangle',0.22,0,70); tone(520,0.10,'square',0.05,0.02); }
+    else if(kind==='check'){ tone(880,0.14,'square',0.10); tone(1174,0.20,'square',0.10,0.10); }
+    else if(kind==='castle'){ noiseBurst(0.08,0.3,700); noiseBurst(0.08,0.3,650,0.12); }
+    else if(kind==='promote'){ [523,659,784,1046].forEach((f,i)=>tone(f,0.16,'triangle',0.14,i*0.08)); }
+    else if(kind==='illegal'){ tone(160,0.18,'sawtooth',0.10,0,110); }
+    else if(kind==='win'){ [523,659,784,1046,1318].forEach((f,i)=>tone(f,0.22,'triangle',0.15,i*0.11)); }
+    else if(kind==='lose'){ [392,330,262,196].forEach((f,i)=>tone(f,0.24,'triangle',0.13,i*0.13)); }
+    else if(kind==='draw'){ tone(440,0.2,'sine',0.12); tone(440,0.2,'sine',0.12,0.22); }
+    else if(kind==='click'){ tone(500,0.05,'sine',0.07); }
+    else if(kind==='undo'){ tone(500,0.16,'sine',0.10,0,250); }
+    else if(kind==='hint'){ tone(784,0.12,'sine',0.12); tone(988,0.18,'sine',0.12,0.10); }
+    else if(kind==='correct'){ tone(659,0.12,'triangle',0.14); tone(880,0.18,'triangle',0.14,0.09); }
+  }catch(e){}
+}
+function moveSound(m,res,afterCheck,afterMate){
+  if(afterMate){ playSound('win'); return; }
+  if(m.promo) playSound('promote');
+  else if(m.castle) playSound('castle');
+  else if(res && res.capturedPiece) playSound('capture');
+  else playSound('move');
+  if(afterCheck) setTimeout(()=>playSound('check'),170);
+}
+function renderSoundBtn(){
+  const b=document.getElementById('soundBtn'); if(!b) return;
+  b.textContent=soundOn?'🔊 Sesler açık':'🔇 Sesler kapalı';
+  b.classList.toggle('off',!soundOn);
+  b.setAttribute('aria-pressed',soundOn?'true':'false');
+}
+function toggleSound(){
+  soundOn=!soundOn;
+  try{ localStorage.setItem('chessSound',soundOn?'on':'off'); }catch(e){}
+  renderSoundBtn();
+  if(soundOn) playSound('correct');
+}
+function saveProgress(){
+  try{ localStorage.setItem('chessPuzzles',JSON.stringify(puzzleSolved)); localStorage.setItem('chessProgram',JSON.stringify(programDone)); }catch(e){}
+}
+
+// ---------- Oyun akışı ----------
+function newGame(){
+  clearTimeout(botTimer);
+  pendingPromotion=null; document.getElementById('promotionModal').classList.add('hidden');
+  document.getElementById('youDot').classList.add('on');
+  document.getElementById('botDot').classList.remove('on');
+  board=initialBoard(); turn='w';
+  castling={wK:true,wQ:true,bK:true,bQ:true}; enPassant=null;
+  selected=null; historySnapshots=[]; moveLog=[]; captured={w:[],b:[]}; gameOver=false; lastMove=null; halfMoves=0; positionKeys=[];
+  positionKeys.push(positionKey());
+  legalCache={};
+  render(); setMessage(gameMode==='local'?'🆕 İki kişilik oyun başladı! Beyaz başlar; sırayla oynayın.':'🆕 Yeni oyun başladı! Sen Beyaz\'sın. Bir taş seç, parlayan karelere bak ve ilk hamleni yap.');
+  setStatus(gameMode==='local'?'Beyazın sırası — bir taş seç!':'Senin sıran — bir taş seç!');
+  renderMode(); renderQuest();
+}
+function recordMagnusFinished(){ if(gameMode==='magnus' && magnusStage()>=3){ try{localStorage.setItem('chessMagnusMatch','1');}catch(e){} } }
+function setStatus(t){ document.getElementById('status').textContent=t; }
+function setMessage(html){ document.getElementById('message').innerHTML=html; }
+
+function notation(m){
+  const piece=board[m.from]; const isCap=!!board[m.to]||m.ep;
+  if(m.castle) return m.castle==='K'?'O-O (kısa rok)':'O-O-O (uzun rok)';
+  let s = piece.t==='p' ? (isCap? FILES[col(m.from)]:'') : PIECES[piece.t].letter;
+  if(isCap) s+='x';
+  s+=sqName(m.to);
+  if(m.promo) s+='='+PIECES[m.promo].letter;
+  return s;
+}
+
+function doMove(m, byBot){
+  const piece={...board[m.from]};
+  const capturedPiece = m.ep ? board[idx(row(m.from),col(m.to))] : board[m.to];
+  const beforeCaptures = allLegalMoves(board, piece.c, castling, enPassant).filter(x=>board[x.to]||x.ep);
+  const note=notation(m);
+  historySnapshots.push(snapshot());
+  if(capturedPiece){ captured[piece.c].push(capturedPiece.t); }
+  castling=updateCastling(castling, board, m);
+  enPassant=nextEnPassant(m,piece);
+  board=applyToBoard(board,m);
+  lastMove={from:m.from,to:m.to};
+  turn = turn==='w'?'b':'w';
+  halfMoves=(piece.t==='p' || capturedPiece)?0:halfMoves+1;
+  positionKeys.push(positionKey());
+  moveLog.push(note);
+  selected=null;
+  render();
+  return {piece, capturedPiece, beforeCaptures, note};
+}
+
+function explainPlayerMove(m, res){
+  const oppMoves = allLegalMoves(board,'b',castling,enPassant);
+  const givesCheck = inCheck(board,'b');
+  const pieceName = PIECES[res.piece.t].name;
+  let html='';
+  if(oppMoves.length===0){
+    if(givesCheck){ setStatus('🏆 MAT! Kazandın!'); gameOver=true; setMessage('🎉 <b>MAT ETTİN!</b> Rakip şah kaçacak yer bulamadı. Harika oynadın babuş! Yeni oyun için <b>Yeni Oyun</b> düğmesine bas.'); return; }
+    setStatus('Berabere!'); gameOver=true; setMessage('Oyun berabere bitti — rakibin hiç yasal hamlesi kalmadı ama şahı da tehdit altında değil. Bir daha dene!'); return;
+  }
+  // Tehdit analizi: taşın yeni karesi saldırıya açık mı?
+  const threatened = oppMoves.some(x => x.to===m.to && !!board[m.to]);
+  const myVal = VALUES[res.piece.t];
+  let missedCap = null;
+  if(res.beforeCaptures.length && !res.capturedPiece){
+    const best=res.beforeCaptures.sort((a,b)=>VALUES[board[b.to]?.t||'p']-VALUES[board[a.to]?.t||'p'])[0];
+    missedCap={fromPiece:boardBeforeName(best.from), capName:PIECES[(board[best.to]?.t)||'p']?.name};
+  }
+  function boardBeforeName(sq){ return null; } // açıklamaya gerek yok, isim aşağıda genelleştirildi
+
+  if(givesCheck) html = `🔥 <b>ŞAH!</b> ${pieceName} ile rakibin şahını tehdit ettin. Böyle devam et, mat yakın olabilir!`;
+  else if(threatened && myVal>=3) html = `⚠️ <b>Dikkat:</b> ${pieceName}'ini tehlikeli bir kareye koydun — rakip onu alabilir! Bir sonraki hamlede onu kaçırmayı düşün.`;
+  else if(res.capturedPiece) html = `✅ ${pieceName} ile <b>${PIECES[res.capturedPiece.t].name}</b> aldın (${VALUES[res.capturedPiece.t]} puan değerinde taş).`;
+  else if(res.beforeCaptures.length && !res.capturedPiece) html = `💡 <b>Küçük ipucu:</b> Bu hamlede bir taşı <b>alma fırsatın vardı</b>. Taşlara dokunup kırmızı halkalı kareleri kontrol et — rakip taşının üstüne basabilirsin! Yine de kötü bir hamle değil.`;
+  else if(res.piece.t==='p') html = `👍 Piyon hamlesi! Piyonlar şahının önünde duvar örer. Ortadaki piyonları ilerletmek vezirine ve fillere yol açar.`;
+  else if(res.piece.t==='k') html = `👑 Şah hamlesi. Şahını merkezden uzak tutmak genelde iyidir — köşeler daha güvenlidir.`;
+  else html = `👍 Güzel hamle! Taşını geliştirdin. Şimdi rakibin hamlesini bekle — onun taşlarını da izle.`;
+  setMessage(html);
+}
+function boardBeforeNamePlaceholder(){}
+
+function localMove(m){
+  const before=cloneBoard(board);
+  const movingColor=turn;
+  const res=doMove(m,false);
+  const opp=movingColor==='w'?'b':'w';
+  const replies=allLegalMoves(board,opp,castling,enPassant);
+  const checked=inCheck(board,opp);
+  moveSound(m,res,checked,replies.length===0&&checked);
+  if(replies.length===0){ gameOver=true; if(checked){setStatus((movingColor==='w'?'♔ Beyaz':'♚ Siyah')+' kazandı — ŞAH MAT!'); setMessage('🏆 <b>ŞAH MAT!</b> '+(movingColor==='w'?'Beyaz':'Siyah')+' kazandı. Geri Al ile son hamleyi geri alabilirsin.');} else {setStatus('🤝 Beraberlik — PAT'); setMessage('Oyun berabere bitti: sırası gelen oyuncunun yasal hamlesi kalmadı.');} render(); return; }
+  if(checkAutomaticDraw()) return;
+  const side=turn==='w'?'Beyaz':'Siyah';
+  setStatus((checked?'⚠️ '+side+' şah altında — ':'')+side+'ın sırası — bir taş seç!');
+  setMessage((checked?'🔥 <b>ŞAH!</b> ':'')+side+'ın sırası.');
+  render();
+}
+
+function playerMove(m){
+  if(gameMode==='local'){ localMove(m); return; }
+  const before=cloneBoard(board);
+  const res=doMove(m,false);
+  const givesCheck=inCheck(board,'b');
+  const mate=givesCheck && allLegalMoves(board,'b',castling,enPassant).length===0;
+  moveSound(m,res,givesCheck,mate);
+  explainPlayerMove(m,res);
+  if(gameOver) recordMagnusFinished();
+  if(!gameOver && typeof assessMoveSimple==='function') {
+    const detail=assessMoveSimple(before,m,board,castling,enPassant);
+    if(detail) setMessage('💬 '+detail);
+  }
+  if(gameOver || checkAutomaticDraw()) return;
+  setStatus(gameMode==='magnus'?'👑 Şampiyon botu düşünüyor...':'🤖 Bot düşünüyor...');
+  document.getElementById('botDot').classList.add('on');
+  document.getElementById('youDot').classList.remove('on');
+  botTimer=setTimeout(botMove, 650);
+}
+
+function botScore(m){
+  const bd=board; const victim = m.ep ? 'p' : (bd[m.to]?.t);
+  let s = Math.random()*2;
+  if(victim) s += VALUES[victim]*10 - VALUES[bd[m.from].t]*0.5;
+  if(m.promo) s+=80;
+  const nb=applyToBoard(bd,m);
+  if(inCheck(nb,'w')) s+=6;
+  // merkezi sev
+  const c=col(m.to), r=row(m.to);
+  if(c>=2&&c<=5&&r>=2&&r<=5) s+=1.5;
+  return s;
+}
+function botMove(){
+  document.getElementById('botDot').classList.remove('on');
+  if(gameOver || turn!=='b' || gameMode==='local' || window._puzzleActive) return;
+  const moves=allLegalMoves(board,'b',castling,enPassant);
+  if(moves.length===0){
+    if(inCheck(board,'b')){ setStatus('🏆 MAT! Kazandın!'); gameOver=true; setMessage('🎉 <b>MAT ETTİN!</b> Botun şahı kaçamadı. Yeni oyun için <b>Yeni Oyun</b> düğmesine bas.'); }
+    else { setStatus('Berabere!'); gameOver=true; setMessage('Oyun berabere bitti. Yeni oyun için <b>Yeni Oyun</b> düğmesine bas.'); }
+    render(); return;
+  }
+  const difficulty=gameMode==='magnus'?['learning','practice','competitive','magnus','magnus'][magnusStage()]:gameMode;
+  const chosen=selectBotMove(difficulty) || moves[Math.floor(Math.random()*moves.length)];
+  const res=doMove(chosen,true);
+  const magnusGame=(gameMode==='magnus');
+  const botMate=inCheck(board,'w') && allLegalMoves(board,'w',castling,enPassant).length===0;
+  if(botMate) playSound('lose'); else moveSound(chosen,res,inCheck(board,'w'),false);
+  if(magnusGame && allLegalMoves(board,'w',castling,enPassant).length===0) recordMagnusFinished();
+  if(allLegalMoves(board,'w',castling,enPassant).length===0){
+    gameOver=true;
+    if(inCheck(board,'w')){setStatus('😢 Mat oldun'); setMessage('Bot şahını mat etti. <b>Geri Al</b> ile farklı bir hamle dene ya da yeni oyun başlat!');}
+    else {setStatus('🤝 Berabere!'); setMessage('Yasal hamlen kalmadı ve şahın tehdit altında değil: bu duruma pat denir.');}
+    render(); return;
+  }
+  if(checkAutomaticDraw()) return;
+  const pieceName=PIECES[res.piece.t].name;
+  let extra='';
+  if(inCheck(board,'w')) extra=' 🔥 <b>ŞAH!</b> Şahın tehdit altında — hemen kaç, saldıranı al ya da araya taş koy!';
+  else if(res.capturedPiece) extra=` Bot <b>${PIECES[res.capturedPiece.t].name}</b>'ini aldı. Üzülme, oyunun bir parçası!`;
+  const prev=document.getElementById('message').innerHTML;
+  setMessage(prev+`<br><span style="color:var(--muted)">🤖 Bot: ${pieceName} → ${sqName(chosen.to)}.${extra}</span>`);
+  setStatus(inCheck(board,'w') ? '⚠️ Şah altındasın! Şahını kurtar!' : 'Senin sıran — bir taş seç!');
+  document.getElementById('youDot').classList.add('on');
+  if(allLegalMoves(board,'w',castling,enPassant).length===0){
+    gameOver=true;
+    if(inCheck(board,'w')){ setStatus('😢 Mat oldun'); setMessage('Bot şahını mat etti. Sorun değil — <b>Geri Al</b> ile son hamleni geri alıp farklı dene, ya da Yeni Oyun başlat!'); }
+    else { setStatus('Berabere!'); setMessage('Hiç yasal hamlen kalmadı, oyun berabere bitti.'); }
+  }
+  render();
+}
+
+function undoRound(){
+  clearTimeout(botTimer); pendingPromotion=null; document.getElementById('promotionModal').classList.add('hidden');
+  if(gameOver && historySnapshots.length===0) return;
+  if(historySnapshots.length===0){ setMessage('Geri alınacak hamle yok.'); return; }
+  // Yerel oyunda tam olarak bir ply geri al; bot modunda mevcut tur davranışını koru.
+  let targetIdx;
+  if(gameMode==='local') targetIdx=historySnapshots.length-1;
+  else if(turn==='w' && historySnapshots.length>=2) targetIdx=historySnapshots.length-2;
+  else targetIdx=historySnapshots.length-1;
+  const snap=historySnapshots[targetIdx];
+  historySnapshots=historySnapshots.slice(0,targetIdx);
+  restore(snap);
+  document.getElementById('youDot').classList.add('on');
+  document.getElementById('botDot').classList.remove('on');
+  render();
+  setStatus(gameMode==='local' ? (turn==='w'?'Beyazın sırası — bir taş seç!':'Siyahın sırası — bir taş seç!') : 'Senin sıran — bir taş seç!');
+  playSound('undo'); setMessage('↩️ Hamle geri alındı. Bu sefer farklı bir hamle dene!');
+}
+
+function giveHint(){
+  if(gameOver||turn!=='w'||gameMode==='competitive'||gameMode==='magnus'||gameMode==='local'){ return; }
+  const moves=allLegalMoves(board,'w',castling,enPassant);
+  if(!moves.length) return;
+  const scored=moves.map(m=>{
+    let s=botScoreForWhite(m);
+    return {m,s};
+  }).sort((a,b)=>b.s-a.s);
+  const best=scored[0].m;
+  selected=best.from;
+  render();
+  const pieceName=PIECES[board[best.from].t].name;
+  let why='';
+  if(board[best.to]) why=` ile <b>${PIECES[board[best.to].t].name}</b> alabilirsin!`;
+  else if(best.promo) why=' — piyonun Vezire dönüşecek!';
+  else if(best.castle) why=' — şahını köşeye saklayıp kaleni merkeze getirirsin!';
+  else why=' — taşını iyi bir kareye götürür.';
+  playSound('hint'); setMessage(`💡 <b>İpucu:</b> ${pieceName}'ini seçtim. Parlayan karelerden <b>${sqName(best.to)}</b> karesine dokun${why}`);
+}
+function botScoreForWhite(m){
+  const bd=board; const victim=bd[m.to]?.t;
+  let s=Math.random();
+  if(victim) s+=VALUES[victim]*10;
+  if(m.promo) s+=80;
+  const nb=applyToBoard(bd,m);
+  if(inCheck(nb,'b')) s+=6;
+  const c=col(m.to),r=row(m.to);
+  if(c>=2&&c<=5&&r>=2&&r<=5) s+=1.5;
+  return s;
+}
+
+// ---------- Çizim ----------
+function render(){
+  const el=document.getElementById('board'); let html='';
+  const selMoves=selected!=null?legalMovesFor(board,selected,castling,enPassant):[];
+  const targets={}; selMoves.forEach(m=>targets[m.to]=m);
+  const checkSq=inCheck(board,turn)?findKing(board,turn):-1;
+  for(let v=0;v<64;v++){
+    const i=boardRotated?63-v:v, r=row(i),c=col(i), light=(r+c)%2===0, p=board[i];
+    let cls='sq '+(light?'light':'dark'); if(selected===i) cls+=' selected';
+    if(lastMove&&(lastMove.from===i||lastMove.to===i)) cls+=' last'; if(i===checkSq) cls+=' check';
+    const isTarget=targets[i]; if(isTarget&&(p||isTarget.ep)) cls+=' capture';
+    let inner='';
+    const showFile=Math.floor(v/8)===7, showRank=v%8===0;
+    if(showFile) inner+=`<span class="coord f">${FILES[c]}</span>`;
+    if(showRank) inner+=`<span class="coord r">${8-r}</span>`;
+    if(p) inner+=`<span class="${p.c==='w'?'piece-w':'piece-b'}">${p.c==='w'?PIECES[p.t].sym:PIECES[p.t].symB}</span>`; else if(isTarget) inner+='<span class="dot"></span>';
+    const label=sqName(i)+' '+(p?(p.c==='w'?'Beyaz ':'Siyah ')+PIECES[p.t].name:'boş kare')+(isTarget?' yasal hamle':'');
+    html+=`<button type="button" class="${cls}" data-sq="${i}" aria-label="${label}">${inner}</button>`;
+  }
+  el.innerHTML=html; el.querySelectorAll('.sq').forEach(sq=>sq.addEventListener('click',()=>onSquare(+sq.dataset.sq)));
+  const topColor=(gameMode==='local'&&boardRotated)?'w':'b', bottomColor=topColor==='w'?'b':'w';
+  const takenBy=c=>captured[c].map(t=>c==='w'?PIECES[t].symB:PIECES[t].sym).join('');
+  document.getElementById('capturedByYou').textContent=takenBy(bottomColor); document.getElementById('capturedByBot').textContent=takenBy(topColor);
+  if(gameMode==='local'){
+    document.getElementById('topPlayerName').textContent=topColor==='w'?'Beyaz':'Siyah';
+    document.getElementById('bottomPlayerName').textContent=bottomColor==='w'?'Beyaz':'Siyah';
+    document.getElementById('topAvatar').textContent=topColor==='w'?'♔':'♚';
+    document.getElementById('bottomAvatar').textContent=bottomColor==='w'?'♔':'♚';
+  }
+  let h='<b>Hamleler:</b> '; if(!moveLog.length) h+='Henüz hamle yok.'; else for(let i=0;i<moveLog.length;i+=2) h+=`${i/2+1}. ${moveLog[i]}`+(moveLog[i+1]?` … ${moveLog[i+1]}&nbsp;&nbsp;`:'&nbsp;&nbsp;');
+  document.getElementById('history').innerHTML=h; document.getElementById('undoBtn').disabled=historySnapshots.length===0;
+  const current=positionKeys[positionKeys.length-1]; document.getElementById('drawBtn').style.display=(!gameOver&&(gameMode==='local'||turn==='w')&&(halfMoves>=100||positionKeys.filter(k=>k===current).length>=3))?'block':'none';
+  const rb=document.getElementById('rotateBtn'); if(rb) rb.setAttribute('aria-pressed',boardRotated?'true':'false');
+  const localDots=gameMode==='local'; document.getElementById('botDot').classList.toggle('on',localDots ? turn===topColor : turn==='b'&&!gameOver); document.getElementById('youDot').classList.toggle('on',localDots ? turn===bottomColor : turn==='w'&&!gameOver);
+}
+function rotateBoard(){ boardRotated=!boardRotated; render(); playSound('click'); }
+
+function onSquare(i){
+  if(pendingPromotion||gameOver) return;
+  const allowed=gameMode==='local'?turn:'w'; if(turn!==allowed) return;
+  if(selected!=null){ const m=legalMovesFor(board,selected,castling,enPassant).find(x=>x.to===i); if(m){ if(m.promo) showPromotion(m); else playerMove(m); return; } }
+  const p=board[i];
+  if(p&&p.c===allowed){ selected=selected===i?null:i; render(); if(selected!=null){ const moves=legalMovesFor(board,selected,castling,enPassant); playSound(moves.length?'select':'illegal'); setMessage(moves.length?`♟️ <b>${PIECES[p.t].name}</b> seçildi. Yasal karelerden birine dokun!`:`👑 ${PIECES[p.t].name} şu an hareket edemiyor.`); } }
+  else {selected=null;render();}
+}
+
+// ---------- Sekmeler & Dersler ----------
+function showTab(which){
+  playSound('click');
+  document.getElementById('playView').classList.toggle('hidden', which!=='play');
+  document.getElementById('lessonView').classList.toggle('hidden', which!=='lesson');
+  const pv=document.getElementById('puzzleView'); if(pv) pv.classList.toggle('hidden', which!=='puzzle');
+  document.getElementById('tabPlay').classList.toggle('active', which==='play');
+  document.getElementById('tabLesson').classList.toggle('active', which==='lesson');
+  const tp=document.getElementById('tabPuzzle'); if(tp) tp.classList.toggle('active', which==='puzzle');
+  if(which==='puzzle'){ if(!window._puzzleActive){ savePlayState(); clearTimeout(botTimer); botTimer=null; window._puzzleActive=true; } loadPuzzle(currentPuzzle); }
+  if(which==='play' && window._puzzleActive){ restorePlayState(); window._puzzleActive=false; }
+}
+let lessonPiece='n';
+function buildLessons(){
+  const grid=document.getElementById('pieceGrid');
+  grid.innerHTML=Object.keys(PIECES).map(k=>`
+    <button class="piece-card ${k===lessonPiece?'active':''}" onclick="selectLesson('${k}')">
+      <div class="big"><span class="piece-w">${PIECES[k].sym}</span></div>
+      <div class="name">${PIECES[k].name}</div>
+      <div class="val">Değer: ${k==='k'?'∞ (paha biçilemez!)':VALUES[k]+' puan'}</div>
+    </button>`).join('');
+  const P=PIECES[lessonPiece];
+  // Mini tahta: merkezdeki taş (beyaz), hareketleri nokta
+  const center=idx(2,2);
+  const demo=new Array(64).fill(null);
+  demo[center]={t:lessonPiece,c:'w'};
+  let targets={};
+  if(lessonPiece==='p'){
+    // piyon ileri gösterimi: merkezden yukarı 1 ve 2
+    targets[idx(1,2)]=true; targets[idx(0,2)]=true;
+    targets[idx(1,1)]=true; targets[idx(1,3)]=true; // çapraz alma (renklendirilecek)
+  } else {
+    pseudoMoves(demo,center,{wK:false,wQ:false,bK:false,bQ:false},null).forEach(m=>targets[m.to]=true);
+  }
+  let mini='';
+  for(let r=0;r<5;r++) for(let c=0;c<5;c++){
+    const i=idx(r,c), light=(r+c)%2===0, isC=i===center;
+    let inner='';
+    if(isC) inner=`<span class="piece-w">${P.sym}</span>`;
+    else if(targets[i]){
+      const isCapSquare = lessonPiece==='p' && (c!==2);
+      inner = isCapSquare ? '<span class="dot" style="background:rgba(200,30,20,.6)"></span>' : '<span class="dot"></span>';
+    }
+    mini+=`<div class="sq ${light?'light':'dark'}">${inner}</div>`;
+  }
+  document.getElementById('lessonBox').innerHTML=`
+    <h2>${P.sym} ${P.name} ${lessonPiece==='k'?'<span class="badge">En önemli taş</span>':''}</h2>
+    <p>${P.desc}</p>
+    <div class="mini">${mini}</div>
+    <p style="text-align:center;color:var(--muted);font-size:13px;margin:0 0 10px">👆 Noktalar, bu taşın gidebileceği kareler${lessonPiece==='p'?' — kırmızı noktalar taş <b>alabileceği</b> çapraz kareler':''}</p>
+    <p>${P.moves}</p>
+    <div class="tip">💡 <b>Pro ipucu:</b> ${P.tip}</div>`;
+}
+
+function selectLesson(k){ lessonPiece=k; buildLessons(); }
+
+// Beraberlik kuralları
+function positionKey(){
+  const pos=board.map(p=>p?(p.c==='w'?p.t.toUpperCase():p.t):'.').join('');
+  const rights=['wK','wQ','bK','bQ'].map(k=>castling[k]?'1':'0').join('');
+  // Geçerken alma sadece yasal bir seçenekse konumu değiştirir.
+  const ep=(enPassant!==null && allLegalMoves(board,turn,castling,enPassant).some(m=>m.ep))?enPassant:'-';
+  return pos+turn+rights+ep;
+}
+function insufficientMaterial(){
+  const others=[]; board.forEach((p,i)=>{if(p && p.t!=='k') others.push({p,i});});
+  if(others.length===0) return true;
+  if(others.length===1 && ['b','n'].includes(others[0].p.t)) return true;
+  return others.length>0 && others.every(x=>x.p.t==='b') && others.every(x=>(row(x.i)+col(x.i))%2===(row(others[0].i)+col(others[0].i))%2);
+}
+function checkAutomaticDraw(){
+  let why='';
+  if(insufficientMaterial()) why='Şah matı için yeterli taş kalmadı.';
+  else if(halfMoves>=150) why='75 hamle boyunca piyon sürülmedi ve taş alınmadı.';
+  else {const key=positionKeys[positionKeys.length-1]; if(positionKeys.filter(k=>k===key).length>=5) why='Aynı konum beş kez tekrarlandı.';}
+  if(!why) return false;
+  gameOver=true; recordMagnusFinished(); setStatus('🤝 Berabere!'); setMessage('Oyun berabere: '+why); render(); return true;
+}
+function claimDraw(){
+  const key=positionKeys[positionKeys.length-1];
+  if(!gameOver && (gameMode==='local'||turn==='w') && (halfMoves>=100 || positionKeys.filter(k=>k===key).length>=3)){
+    gameOver=true; recordMagnusFinished(); setStatus('🤝 Berabere!'); setMessage(halfMoves>=100?'50 hamle kuralıyla beraberlik talep ettin.':'Aynı konum üç kez tekrarlandığı için beraberlik talep ettin.'); render();
+  }
+}
+
+// Oyun modları ve taş seçmeli piyon terfisi
+function renderMode(){
+  const meta={
+    local:['İki kişilik', '👥 <b>İki Kişilik:</b> Aynı cihazda beyaz ve siyah sırayla oynar. Bot yok; yasal hamleler, şah, mat ve temel beraberlik kuralları geçerlidir.'],
+    learning:['Kolay','🌱 <b>Öğrenme:</b> kolay bota karşı oyna; hamle noktaları, açıklamalar ve ipuçları sana yol göstersin.'],
+    practice:['Orta','🎯 <b>Pratik:</b> daha dikkatli bir bota karşı öğrendiklerini uygula; açıklamalar ve ipucu açık.'],
+    competitive:['Daha güçlü','🏆 <b>Rekabetçi:</b> daha güçlü bota karşı oyna. İpucu kapalı; istersen son hamleni geri alabilirsin.'],
+    magnus:['👑 Şampiyon botu','👑 <b>Magnus Avcısı:</b> Gerçek bir şampiyonu yenmek garanti değildir — ama taktik bulmacaları, tuzaklar, oyun sonu dersleri ve kademeli bot maçlarıyla kendini geliştirebilirsin. İpucu kapalı, geri alma açık.']
+  };
+  document.querySelectorAll('.mode').forEach(b=>b.classList.toggle('active',b.dataset.mode===gameMode));
+  document.getElementById('modeDesc').innerHTML=meta[gameMode][1];
+  document.getElementById('modeTitle').textContent=gameMode==='local'?'Aynı cihazda iki kişilik oyun':'Bota karşı oyun modu';
+  document.getElementById('botLevel').textContent=gameMode==='magnus'?['Başlangıç botu','Orta bot','Güçlü bot','En güçlü bot','En güçlü bot'][magnusStage()]:meta[gameMode][0];
+  document.getElementById('hintBtn').disabled=(gameMode==='competitive'||gameMode==='magnus'||gameMode==='local');
+  document.getElementById('botLevel').classList.toggle('hidden',gameMode==='local');
+  document.getElementById('topAvatar').textContent=gameMode==='local'?(boardRotated?'♔':'♚'):'🤖'; document.getElementById('bottomAvatar').textContent=gameMode==='local'?(boardRotated?'♚':'♔'):'😊';
+  document.getElementById('topPlayerName').textContent=gameMode==='local'?(boardRotated?'Beyaz':'Siyah'):'Bot'; document.getElementById('bottomPlayerName').textContent=gameMode==='local'?(boardRotated?'Siyah':'Beyaz'):'Sen (Beyaz)';
+  document.getElementById('rotateBtn').classList.toggle('hidden',gameMode!=='local');
+  renderQuest();
+}
+function magnusStage(){
+  const puzzlesDone=PUZZLES_REAL.filter(pz=>puzzleSolved[pz.id]).length;
+  let matchDone=false;
+  try{ matchDone=localStorage.getItem('chessMagnusMatch')==='1'; }catch(e){}
+  if(!puzzleSolved.p1) return 0;
+  if(puzzlesDone<2 || !programDone.open) return 1;
+  if(puzzlesDone<4 || !programDone.pawn) return 2;
+  if(!matchDone) return 3;
+  return 4;
+}
+function renderQuest(){
+  const box=document.getElementById('magnusQuest'); if(!box) return;
+  if(gameMode!=='magnus'){ box.classList.add('hidden'); box.innerHTML=''; return; }
+  const st=magnusStage();
+  const stages=[
+    '1. Aşama — <b>Isınma:</b> Taktik sekmesindeki ilk bulmacayı çöz; başlangıç botuyla oyna.',
+    '2. Aşama — <b>Tuzak avcısı:</b> Toplam 2 bulmaca çöz ve programda “açılış tuzağı” maddesini işaretle.',
+    '3. Aşama — <b>Oyun sonu ustası:</b> 4 bulmaca çöz ve geçer piyon görevini tamamla.',
+    '4. Aşama — <b>Şampiyonluk maçı:</b> En güçlü bota karşı oyna. Kaybedersen geri alıp farklı dene!',
+    '👑 <b>Şampiyonluk seviyesi!</b> Artık sıra gerçek maçlarda: her gün 1 maç, 3 bulmaca ve 1 ders.'
+  ];
+  const pct=[12,35,60,85,100][st];
+  box.classList.remove('hidden');
+  box.innerHTML=`👑 <b>Magnus Avcısı görevi</b><br>${stages[st]}<br><span style="color:var(--muted)">Taktik sekmesinden bulmacaları çöz; ilerlemen cihazında saklanır.</span><div class="prog"><div style="width:${pct}%"></div></div>`;
+}
+function changeMode(mode){
+  if(mode===gameMode) return;
+  if(moveLog.length && !confirm('Modu değiştirince mevcut oyun sıfırlanacak. Devam edilsin mi?')) return;
+  gameMode=mode; boardRotated=false; newGame();
+}
+function showPromotion(m){
+  pendingPromotion=m;
+  const types=['q','r','b','n'];
+  const color=board[m.from]?.c||turn;
+  document.getElementById('promotionButtons').innerHTML=types.map(t=>`<button type="button" aria-label="${PIECES[t].name} seç" title="${PIECES[t].name}" onclick="completePromotion('${t}')">${color==='w'?PIECES[t].sym:PIECES[t].symB}</button>`).join('');
+  document.getElementById('promotionModal').classList.remove('hidden');
+}
+function completePromotion(t){
+  if(!pendingPromotion || !['q','r','b','n'].includes(t)) return;
+  const m={...pendingPromotion,promo:t}; pendingPromotion=null;
+  document.getElementById('promotionModal').classList.add('hidden'); playerMove(m);
+}
+function showCompleteLessons(){
+  document.getElementById('completeLessons').innerHTML=LESSON_CONTENT.map((item,i)=>`<details class="accordion"><summary>${i+1}. ${item.title}</summary><div class="text">${item.body}</div></details>`).join('');
+}
+
+/*
+ * Beginner chess bot fragment.
+ * Expects the host page to provide the globals described in the integration brief.
+ * The bot is intentionally lightweight and makes no claim of engine-level strength.
+ */
+(function (root) {
+  "use strict";
+
+  var PREFIX = "chessBotFragment_";
+  var MAX_CANDIDATES = 28;
+  var MAX_REPLY_CANDIDATES = 18;
+  var SEARCH_BUDGET_MS = 90;
+  var MAGNUS_CANDIDATES = 40;
+  var MAGNUS_REPLY_CANDIDATES = 26;
+  var MAGNUS_BUDGET_MS = 600;
+
+  function cbfCloneBoard(bd) {
+    return Array.isArray(bd) ? bd.slice() : [];
+  }
+
+  function cbfCloneCastling(cast) {
+    var src = cast || {};
+    return {
+      wK: !!src.wK, wQ: !!src.wQ, bK: !!src.bK, bQ: !!src.bQ
+    };
+  }
+
+  function cbfPieceValue(piece) {
+    if (!piece) return 0;
+    var values = root.VALUES || { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 };
+    return Number(values[piece.t]) || 0;
+  }
+
+  function cbfOther(color) {
+    return color === "w" ? "b" : "w";
+  }
+
+  function cbfMoveCaptureValue(bd, move) {
+    var captured = bd[move.to];
+    if (captured) return cbfPieceValue(captured);
+    /* En-passant captures a pawn beside the destination. */
+    if (move.ep) {
+      var epIndex = move.to + (bd[move.from] && bd[move.from].c === "w" ? 8 : -8);
+      return cbfPieceValue(bd[epIndex]);
+    }
+    return 0;
+  }
+
+  function cbfMovePromotionValue(move) {
+    var promoted = move && move.promo;
+    if (!promoted) return 0;
+    return cbfPieceValue({ t: String(promoted).toLowerCase(), c: "w" });
+  }
+
+  function cbfMakeAfter(bd, move) {
+    var copy = cbfCloneBoard(bd);
+    var result = root.applyToBoard(copy, move);
+    return Array.isArray(result) ? result : copy;
+  }
+
+  function cbfUpdatedCastling(cast, before, move) {
+    var copy = cbfCloneCastling(cast);
+    var result = root.updateCastling(copy, before, move);
+    return result && typeof result === "object" ? result : copy;
+  }
+
+  function cbfNextEp(move, piece) {
+    var result = root.nextEnPassant(move, piece);
+    return (typeof result === "undefined") ? null : result;
+  }
+
+  function cbfLegalMoves(bd, color, cast, ep) {
+    var result = root.allLegalMoves(bd, color, cast, ep);
+    return Array.isArray(result) ? result : [];
+  }
+
+  function cbfMoveKey(move) {
+    return [move.from, move.to, move.promo || "", move.ep ? 1 : 0, move.castle ? 1 : 0].join(":");
+  }
+
+  function cbfWouldGiveCheck(after, moverColor) {
+    return !!root.inCheck(after, cbfOther(moverColor));
+  }
+
+  function cbfDevelopmentBonus(piece, from, to) {
+    if (!piece) return 0;
+    var rank = Math.floor(to / 8);
+    var file = to % 8;
+    var score = 0;
+    if (piece.t === "n" || piece.t === "b") {
+      if (rank >= 2 && rank <= 5 && file >= 2 && file <= 5) score += 0.22;
+      if (from === to) score -= 0.1;
+    }
+    if (piece.t === "p" && (file === 3 || file === 4)) score += 0.08;
+    if (piece.t === "k" && Math.abs(to - from) > 1) score += 0.18;
+    return score;
+  }
+
+  function cbfFastScore(before, move, after, color, cast, ep) {
+    var piece = before[move.from];
+    var capture = cbfMoveCaptureValue(before, move);
+    var movingValue = cbfPieceValue(piece);
+    var score = capture * 1.7 + cbfMovePromotionValue(move) * 1.5;
+    score += cbfDevelopmentBonus(piece, move.from, move.to);
+    if (cbfWouldGiveCheck(after, color)) score += 0.8;
+    if (move.castle) score += 0.35;
+
+    /* Penalize immediately hanging the moved piece, while rewarding attacks. */
+    var enemy = cbfOther(color);
+    var attacked = !!root.isAttacked(after, move.to, enemy);
+    if (attacked) score -= movingValue * 0.95;
+    try {
+      var enemyMoves = cbfLegalMoves(after, enemy, cast, ep);
+      for (var i = 0; i < enemyMoves.length; i += 1) {
+        if (enemyMoves[i].to === move.to) {
+          score -= cbfPieceValue(after[move.to]) * 0.65;
+          break;
+        }
+      }
+    } catch (ignore) { /* Host move generator may not expose optional states. */ }
+    return score;
+  }
+
+  function cbfSortMoves(bd, moves, color, cast, ep) {
+    return moves.map(function (move, index) {
+      var after = cbfMakeAfter(bd, move);
+      return { move: move, score: cbfFastScore(bd, move, after, color, cast, ep), index: index };
+    }).sort(function (a, b) {
+      return b.score - a.score || a.index - b.index;
+    });
+  }
+
+  function cbfPickRandom(items) {
+    return items[Math.floor(Math.random() * items.length)];
+  }
+
+  function cbfSearchRoot(bd, moves, color, cast, ep, started, strong) {
+    var ranked = cbfSortMoves(bd, moves, color, cast, ep);
+    var limit = Math.min(strong ? MAGNUS_CANDIDATES : MAX_CANDIDATES, ranked.length);
+    var best = ranked.length ? ranked[0].move : null;
+    var bestScore = -Infinity;
+    for (var i = 0; i < limit; i += 1) {
+      if (Date.now() - started > (strong ? MAGNUS_BUDGET_MS : SEARCH_BUDGET_MS)) break;
+      var item = ranked[i];
+      var after = cbfMakeAfter(bd, item.move);
+      var nextCast = cbfUpdatedCastling(cast, bd, item.move);
+      var nextEp = cbfNextEp(item.move, bd[item.move.from]);
+      var replies = cbfLegalMoves(after, cbfOther(color), nextCast, nextEp);
+      var replyRanked = cbfSortMoves(after, replies, cbfOther(color), nextCast, nextEp);
+      var worstReply = 0;
+      var replyLimit = Math.min(strong ? MAGNUS_REPLY_CANDIDATES : MAX_REPLY_CANDIDATES, replyRanked.length);
+      for (var j = 0; j < replyLimit; j += 1) {
+        if (Date.now() - started > (strong ? MAGNUS_BUDGET_MS : SEARCH_BUDGET_MS)) break;
+        var reply = replyRanked[j].move;
+        var replyAfter = cbfMakeAfter(after, reply);
+        var replyScore = cbfFastScore(after, reply, replyAfter, cbfOther(color), nextCast, nextEp);
+        if (j === 0 || replyScore > worstReply) worstReply = replyScore;
+      }
+      var total = item.score - worstReply * 0.72;
+      if (total > bestScore) {
+        bestScore = total;
+        best = item.move;
+      }
+    }
+    return best;
+  }
+
+  /* Public API: black is always the side to move. */
+  root.selectBotMove = function (mode) {
+    var bd = board;
+    var cast = castling || {};
+    var ep = (typeof enPassant === "undefined") ? null : enPassant;
+    if (!Array.isArray(bd) || typeof root.allLegalMoves !== "function") return null;
+    var moves = cbfLegalMoves(bd, "b", cast, ep);
+    if (!moves.length) return null;
+    var normalized = mode === "learning" || mode === "practice" || mode === "competitive" || mode === "magnus" ? mode : "practice";
+    if (normalized === "learning") {
+      /* Easy mode: mostly quiet, low-value moves; retain legal randomness. */
+      var quiet = moves.filter(function (m) { return !bd[m.to]; });
+      return cbfPickRandom(quiet.length ? quiet : moves);
+    }
+    var started = Date.now();
+    if (normalized === "practice") {
+      var ranked = cbfSortMoves(bd, moves, "b", cast, ep);
+      var pool = ranked.slice(0, Math.min(8, ranked.length));
+      return cbfPickRandom(pool.length ? pool : ranked).move;
+    }
+    if (normalized === "magnus") {
+      /* Magnus Avcısı: strongest app bot — wider search, mate/check seeking, no randomness. */
+      var mateMove = null;
+      for (var mi = 0; mi < moves.length; mi += 1) {
+        var mAfter = cbfMakeAfter(bd, moves[mi]);
+        var mCast = cbfUpdatedCastling(cast, bd, moves[mi]);
+        var mEp = cbfNextEp(moves[mi], bd[moves[mi].from]);
+        if (cbfWouldGiveCheck(mAfter, "b") && cbfLegalMoves(mAfter, "w", mCast, mEp).length === 0) { mateMove = moves[mi]; break; }
+      }
+      if (mateMove) return mateMove;
+      var rankedM = cbfSortMoves(bd, moves, "b", cast, ep);
+      var strongBest = cbfSearchRoot(bd, moves, "b", cast, ep, started, true);
+      var strongTop = rankedM.length ? rankedM[0].move : null;
+      if (strongBest && strongTop && cbfMoveKey(strongBest) !== cbfMoveKey(strongTop)) {
+        var sAfter = cbfMakeAfter(bd, strongBest);
+        var sCast = cbfUpdatedCastling(cast, bd, strongBest);
+        var sEp = cbfNextEp(strongBest, bd[strongBest.from]);
+        if (cbfWouldGiveCheck(sAfter, "b") && cbfLegalMoves(sAfter, "w", sCast, sEp).length === 0) return strongBest;
+      }
+      return strongBest || strongTop || moves[0];
+    }
+    return cbfSearchRoot(bd, moves, "b", cast, ep, started, false);
+  };
+
+  /* Public API: a cautious, short Turkish explanation; returns plain text only. */
+  root.assessMoveSimple = function (boardBefore, move, boardAfter, newCastling, newEp) {
+    if (!Array.isArray(boardBefore) || !move || !Array.isArray(boardAfter)) {
+      return "Hamle değerlendirilemedi.";
+    }
+    var piece = boardBefore[move.from];
+    if (!piece) return "Bu hamle için taş bilgisi bulunamadı.";
+    var enemy = cbfOther(piece.c);
+    var captured = cbfMoveCaptureValue(boardBefore, move);
+    var movedValue = cbfPieceValue(boardAfter[move.to] || piece);
+    var destinationThreatened = false;
+    var opponentCapture = false;
+    try {
+      destinationThreatened = !!root.isAttacked(boardAfter, move.to, enemy);
+      var replies = cbfLegalMoves(boardAfter, enemy, newCastling || {}, newEp);
+      opponentCapture = replies.some(function (reply) { return reply.to === move.to; });
+    } catch (ignore) { /* Keep feedback useful if an optional host helper is unavailable. */ }
+    var givesCheck = false;
+    try { givesCheck = cbfWouldGiveCheck(boardAfter, piece.c); } catch (ignore2) {}
+
+    var parts = [];
+    if (captured > 0) parts.push("Bir taş aldı");
+    if (givesCheck) parts.push("şah çekiyor");
+    if (opponentCapture || destinationThreatened) {
+      parts.push("hedef karesi rakip tarafından tehdit ediliyor");
+      if (opponentCapture && captured < movedValue) parts.push("bu nedenle taş kaybı riski var");
+      else parts.push("devamında rakibin alışını kontrol etmek iyi olur");
+    } else if (captured > 0) {
+      parts.push("ancak konumun tamamını görmek gerekir");
+    } else {
+      parts.push("hemen görülen bir alış tehdidi yok");
+    }
+    return parts.join("; ") + ".";
+  };
+
+  /* Keep named helpers private while making the two requested APIs global. */
+  root[ PREFIX + "version" ] = "1.0";
+}(typeof window !== "undefined" ? window : globalThis));
+
+const LESSON_CONTENT = [
+  {
+    title: "Satrançta amaç ve oyunun akışı",
+    body: `
+      <p>Satrançta amaç, rakibin şahını kaçamayacağı bir saldırı altında bırakmaktır. Bu duruma <strong>şah mat</strong> denir. Rakibin taşlarını mümkün olduğunca çok almak tek başına hedef değildir; asıl hedef güvenli, planlı ve kurallara uygun hamlelerle şahı mat etmektir.</p>
+      <p>Oyun iki oyuncuyla oynanır ve oyuncular sırayla birer hamle yapar. Beyaz ilk hamleyi yapar. Sırası gelen oyuncu, kendi taşlarından birini kurallara uygun biçimde hareket ettirir. Taş alınırsa, gidilen karedeki rakip taş tahtadan çıkarılır. Kendi şahını tehdit altında bırakacak bir hamle yapılamaz.</p>
+      <ul><li>Önce hamleni düşün: Rakibin son hamlesi neyi değiştirdi?</li><li>Sonra aday hamlelerini karşılaştır: Şah güvenliği, taşların etkinliği ve tehditler.</li><li>Hamleden sonra rakibin verebileceği güçlü cevapları kontrol et.</li></ul>
+    `
+  },
+  {
+    title: "Tahta, renkler ve koordinatlar",
+    body: `
+      <p>Satranç tahtası 8 sütun ve 8 sıradan oluşur; toplam 64 kare vardır. Sütunlar soldan sağa <strong>a, b, c, d, e, f, g, h</strong> harfleriyle, sıralar aşağıdan yukarıya <strong>1, 2, 3, 4, 5, 6, 7, 8</strong> sayılarıyla adlandırılır. Bir karenin adresi harf ve sayı birlikte yazılarak bulunur: örneğin <strong>e4</strong>.</p>
+      <p>Beyaz oyuncunun bakış açısından sağ alt köşe mutlaka açık renkli <strong>h1</strong> karesidir. Bu, “sağdaki köşe açık renk” kuralıdır. Beyaz taşlar genellikle 1. ve 2. yatay sıraya, siyah taşlar 8. ve 7. yatay sıraya dizilir.</p>
+      <ul><li>Merkez kareleri: d4, e4, d5 ve e5.</li><li>Bir taşın “g7’ye saldırması”, o taşın kurallara göre g7’deki taşı alabilecek konumda olmasıdır.</li><li>Hamleleri anlatırken başlangıç ve varış karesini söylemek düşünmeyi kolaylaştırır: “At g1’den f3’e.”</li></ul>
+    `
+  },
+  {
+    title: "Piyon: küçük ama ileride çok güçlü",
+    body: `
+      <p>Piyonlar ileri doğru bir kare ilerler, fakat rakip taşları çapraz ileri doğru bir kareden alır. Beyaz piyonlar 2. sıradan 8. sıraya, siyah piyonlar 7. sıradan 1. sıraya doğru gider. İlk hareketinde piyon, yolu boşsa iki kare de ilerleyebilir; daha sonra yalnızca bir kare ilerler.</p>
+      <p>Piyon geriye gidemez. Önündeki kare doluysa ilerleyemez; çaprazındaki rakip taşı alabilir. Piyon zincirleri birbirini destekler. Ancak piyonlar geri dönemediği için her piyon hamlesi kalıcı bir karar gibi düşünülmelidir.</p>
+      <ul><li>Merkezi kontrol etmek için e ve d piyonlarını dikkatle kullan.</li><li>İzole, geride kalmış veya zayıf piyonları korumaya çalış.</li><li>Son sıraya ulaşan piyon terfi eder; genellikle vezir seçilir.</li></ul>
+    `
+  },
+  {
+    title: "At: engellerin üzerinden sıçrayan taş",
+    body: `
+      <p>At, bir yönde iki kare ve ona dik yönde bir kare gider; bu hareket “L” harfine benzer. Örneğin e4’teki at c3, c5, d2, f2, g3, g5, d6 veya f6’ya gidebilir. At, aradaki taşların üzerinden atlayabilen tek taştır.</p>
+      <p>At yalnızca vardığı kareye bakar. Kendi taşının bulunduğu kareye gidemez; rakip taşın bulunduğu kareye giderek onu alabilir. Tahtanın kenarında atın seçenekleri azalır, merkeze yakınken daha fazla kareye saldırır.</p>
+      <ul><li>Atları genellikle kenara değil merkeze geliştir.</li><li>Atın saldırdığı kareleri say: İyi yerleştirilmiş bir at aynı anda birkaç tehdide yol açabilir.</li><li>“Çatal” taktiğinde atın şah ve vezir gibi iki önemli taşa birden saldırması çok değerlidir.</li></ul>
+    `
+  },
+  {
+    title: "Fil: çaprazların uzun menzilli ustası",
+    body: `
+      <p>Fil, istediği kadar kareyi aynı çapraz üzerinde ilerler. Yol üzerindeki her kare boş olmalıdır; önündeki taşı aşamaz. Fil hangi renkte başladıysa oyun boyunca o renkteki karelerde kalır. Bu nedenle iki fil birlikte tahtanın iki kare rengini de kontrol eder.</p>
+      <p>Uzun çaprazlar açıldığında fil çok uzaktan saldırabilir. Kendi piyonların çaprazlarını kapatıyorsa filin gücü azalır. Fil, rakibin şahına giden çaprazı, savunmasız piyonu veya uzak bir kanadı hedefleyebilir.</p>
+      <ul><li>Açık konumlarda filler genellikle güçlenir.</li><li>İyi fil ve kötü fil ayrımında, kendi piyonlarının filin hareketini engelleyip engellemediğine bak.</li><li>Filin saldırdığı çizgide kendi taşın varsa, saldırının o taşta duracağını unutma.</li></ul>
+    `
+  },
+  {
+    title: "Kale: açık hatların güçlü taşı",
+    body: `
+      <p>Kale yatay veya dikey doğrultuda istediği kadar kare gider. Yol üzerinde taş bulunmamalıdır. Kale, açık bir sütun veya sırada çok etkili olur; özellikle rakibin başlangıç piyonlarının önünde taş kalmadığında açık hat oluşur.</p>
+      <p>Kaleler köşelerde kapalı kalmamalı, mümkün olduğunda açık veya yarı açık sütunlara getirilmelidir. İki kale aynı sütunda veya sırada birbirini destekleyebilir. Kaleler son oyunda, az taş kaldığında, uzak piyonları arkadan desteklemede çok değerlidir.</p>
+      <ul><li>Rakibin geçecek piyonlarını arkadan takip et.</li><li>Yedinci sıraya ulaşan kale rakibin piyonlarına ve şahına baskı kurabilir.</li><li>Kaleyi erken çıkarırken rakibin küçük taşlarına hedef olmamasına dikkat et.</li></ul>
+    `
+  },
+  {
+    title: "Vezir: en hareketli ama korunması gereken taş",
+    body: `
+      <p>Vezir, kale ve filin hareketlerini birleştirir: yatay, dikey ve çapraz doğrultuda istediği kadar kare gider. Çok güçlüdür; fakat erken çıkarılırsa rakibin küçük taşları onu tempo kazanarak kovalayabilir.</p>
+      <p>Vezirin değeri hareket alanından gelir, ancak tek başına saldırıya çıkması tehlikelidir. Vezirle bir taşı savunurken rakibin araya taş koyabileceğini, saldırıyı başka yere çevirebileceğini veya tempo kazanabileceğini kontrol et.</p>
+      <ul><li>Veziri oyunun başında gereksiz yere tekrar tekrar oynatma.</li><li>Vezirin arkasında veya yanında koruyucu taşlar bulunsun.</li><li>Vezir saldırısını bir kale, fil, at ya da piyonla desteklemek daha güvenlidir.</li></ul>
+    `
+  },
+  {
+    title: "Şah: oyunun merkezi ve güvenliği",
+    body: `
+      <p>Şah her yönde yalnızca bir kare hareket eder. Şah rakip tarafından saldırılan bir kareye gidemez ve iki şah yan yana duramaz. Şah alınmaz; saldırı altındaysa buna <strong>şah</strong> denir ve oyuncu hemen bu tehdidi gidermelidir.</p>
+      <p>Oyunun açılışında şahı genellikle güvenli bir konuma almak önemlidir. Bunun en yaygın yolu rok yapmaktır. Son oyunda ise şah aktifleşip piyonları destekleyebilir; fakat hâlâ rakip taşların saldırı karelerini hesaplamak gerekir.</p>
+      <ul><li>Her hamlede “Şahım şu anda tehdit altında mı?” diye sor.</li><li>Şahın gideceği kareyi rakibin tüm taşlarına göre kontrol et.</li><li>Şahını saldırı hattının önüne gelişigüzel koyma.</li></ul>
+    `
+  },
+  {
+    title: "Şah, şah çekme ve şah mat",
+    body: `
+      <p>Bir taş rakip şahı doğrudan saldırıyorsa “şah çekildi” denir. Şah çekilen oyuncu, başka bir plan yapmadan önce tehdidi ortadan kaldırmalıdır. Bunun üç temel yolu vardır: şahı güvenli kareye kaçırmak, saldıran taşı almak veya saldırı hattının arasına bir taş koymak.</p>
+      <p><strong>Şah mat</strong>, şahın saldırı altında olduğu ve bu üç çözümün hiçbirinin mümkün olmadığı durumdur. Mat yapan oyuncu oyunu kazanır. Bir hamle rakibin şahını tehdit ediyorsa, rakibin tüm yasal cevaplarını gerçekten kontrol et; yalnızca “güçlü görünüyor” diye mat olduğunu varsayma.</p>
+      <ul><li>Kaçış karelerini tek tek say.</li><li>Saldıran taşı başka bir taşın alıp alamadığını kontrol et.</li><li>Uzun menzilli saldırılarda araya taş konup konamayacağını incele.</li></ul>
+    `
+  },
+  {
+    title: "Rok: şahı koruma ve kaleyi geliştirme",
+    body: `
+      <p>Rok, şah ile kalenin aynı hamlede yaptığı özel harekettir. Kısa rokta şah iki kare kaleye doğru gider ve kale şahın üzerinden geçtiği karenin yanına gelir. Uzun rokta da şah iki kare kaleye doğru gider, fakat diğer taraftaki kale kullanılır.</p>
+      <p>Rok yapabilmek için ilgili şah ve kalenin daha önce hiç oynamamış olması, aradaki karelerin boş olması ve şahın şah altında olmaması gerekir. Şah, geçtiği veya vardığı kare rakip tarafından saldırılıyorsa rok yapılamaz. Rok sırasında kale saldırı altında olabilir; önemli olan şahın koşullarıdır.</p>
+      <p>Rok hakkı bir kez kaybedilince şah veya ilgili kale geri dönse bile geri kazanılmaz. Kısa rok genellikle daha az kare boşaltmayı gerektirir; yine de piyon yapısının ve rakip saldırısının durumunu değerlendir.</p>
+    `
+  },
+  {
+    title: "Geçerken alma (en passant)",
+    body: `
+      <p>Geçerken alma, özel ve yalnızca hemen oynanabilen bir piyon alma kuralıdır. Rakibin piyonu başlangıç konumundan iki kare ilerleyip senin piyonunun yanına gelirse, sanki yalnızca bir kare ilerlemiş gibi çaprazdan alınabilir.</p>
+      <p>Örneğin beyaz piyon e5’teyken siyah piyon d7’den d5’e iki kare ilerlerse beyaz, hemen sonraki hamlede e5xd6 en passant oynayabilir. Bu hamlede siyah piyon d5’ten kaldırılır, beyaz piyon d6’ya gider. Hemen oynanmazsa bu hak kaybolur.</p>
+      <ul><li>Geçerken alma zorunlu değildir.</li><li>Yalnızca iki karelik ilk ilerleme sonrasında ve anında yapılabilir.</li><li>Bu hamle piyon yapısını açabileceği için şah güvenliğini de kontrol et.</li></ul>
+    `
+  },
+  {
+    title: "Terfi: son sıraya ulaşan piyon",
+    body: `
+      <p>Bir piyon rakibin son yatay sırasına ulaştığında hemen başka bir taşa dönüşür. Vezir, kale, fil veya at seçilebilir; şah ya da başka bir piyon seçilemez. Aynı anda tahtada birden fazla vezirin bulunması mümkündür.</p>
+      <p>Çoğu durumda en güçlü ve pratik seçim vezirdir. Ancak bazen atın özel hareketi bir tehdit kurduğu için at terfisi, kalabalık bir konumda fil terfisi veya patı engellemek için kale terfisi daha doğru olabilir.</p>
+      <p><strong>Bu uygulamada</strong> piyonun son sıraya ulaşınca vezir, kale, fil veya at arasından istediğini seçebilirsin. Bot ise vezir seçer.</p>
+    `
+  },
+  {
+    title: "Açılış ilkeleri: güvenli ve hızlı gelişim",
+    body: `
+      <p>Açılışın amacı ezberlenmiş hamleleri körü körüne tekrarlamak değil, taşlarını oyuna sokup güvenli bir konum kurmaktır. Önce merkez üzerinde etkili ol, at ve fillerini geliştir, mümkünse rok yap ve aynı taşı gereksiz yere defalarca oynatma.</p>
+      <ul><li>Merkezi piyonlarla veya taşlarla kontrol et.</li><li>Atları ve filleri erken geliştir; kaleleri birbirine bağlamaya çalış.</li><li>Veziri çok erken çıkarmadan önce rakibin tempo kazanıp kazanamayacağını hesapla.</li><li>Şahı uzun süre merkezde bırakma; fakat rok karesinin güvenli olduğunu kontrol et.</li><li>Her hamle öncesi rakibin doğrudan tehdidini gör.</li></ul>
+      <p>Bu ilkeler mutlak yasalar değildir. Örneğin taktik bir fırsat varsa gelişim planı değişebilir. Önemli olan hamlenin nedenini ve rakibin cevabını anlayabilmektir.</p>
+    `
+  },
+  {
+    title: "Temel taktikler: fırsatı görme",
+    body: `
+      <p>Taktik, kısa bir hesaplamayla somut kazanç sağlayan hamle dizisidir. Her turda önce <strong>şah çekme, taş alma ve tehdit</strong> hamlelerini düşünmek iyi bir tarama yöntemidir.</p>
+      <ul><li><strong>Çatal:</strong> Tek taşın aynı anda iki veya daha fazla hedefe saldırması. At çatalı sık görülür.</li><li><strong>Şiş:</strong> Öndeki değerli taş kaçınca arkasındaki taşın kaybedilmesi; genellikle şah veya vezirle başlar.</li><li><strong>Bağlama:</strong> Bir taş, arkasındaki daha değerli taş veya şah zarar göreceği için hareket edemez.</li><li><strong>Açmaz:</strong> Saldırı hattının önündeki taş hareket ederse arkadaki önemli taş veya şah açığa çıkar.</li><li><strong>Çifte saldırı:</strong> Tek hamleyle iki ayrı tehdit oluşturmak.</li><li><strong>Ara hamle:</strong> Beklenen geri alma yerine araya daha güçlü bir şah çekme veya tehdit sokmak.</li></ul>
+      <p>Bir taktiği gördüğünde son konumu değerlendir: Kazandığın taş gerçekten korunuyor mu, rakibin karşı taktiği var mı ve şah güvenliğin bozuluyor mu?</p>
+    `
+  },
+  {
+    title: "Taş değeri ve değişim kararı",
+    body: `
+      <p>Yaklaşık başlangıç değerleri piyon 1, at 3, fil 3, kale 5 ve vezir 9 puandır. Şahın puanı yoktur; çünkü kaybedilmesi oyunun bitmesi demektir. Bu sayılar yalnızca rehberdir. Konum, etkinlik, şah güvenliği ve terfi ihtimali değeri değiştirebilir.</p>
+      <p>Bir taşı almadan önce geri almayı ve sonrasında oluşacak konumu düşün. Örneğin 3 puanlık atı 3 puanlık fille değiştirmek bazen iyi filini korumak, rakibin savunucusunu kaldırmak veya açık bir hat kazanmak için yararlı olabilir.</p>
+      <ul><li>Değişimden sonra hangi taş daha aktif olacak?</li><li>Rakibin piyon yapısı bozuluyor mu?</li><li>Rok hakkı, açık hat veya güçlü bir geçer piyon oluşuyor mu?</li></ul>
+    `
+  },
+  {
+    title: "Oyun sonu ve geçer piyonlar",
+    body: `
+      <p>Taşlar azaldıkça şah daha etkin bir taş olur. Geçer piyon, önünde veya komşu sütunlarında onu durduracak rakip piyon bulunmayan piyondur. Geçer piyon ilerledikçe terfi tehdidi yaratır; rakip çoğu zaman onu durdurmak için bir taşını bağlamak zorunda kalır.</p>
+      <p>Oyun sonunda piyon yarışını hesaplarken kimin önce terfi edeceğini, şahların piyonlara yetişip yetişemeyeceğini ve terfi karesinin güvenli olup olmadığını kontrol et. Kaleyi geçer piyonun arkasına koymak çoğu zaman iyi bir savunma yöntemidir.</p>
+      <ul><li>Şahını merkeze yaklaştır.</li><li>Boş yere piyon sürerek zayıflık oluşturma.</li><li>Rakip şahın karşısında doğrudan durmak bazı piyon sonlarında kritik olabilir; buna karşılık “opozisyon” fikrini çalış.</li></ul>
+    `
+  },
+  {
+    title: "Beraberlik türleri ve oyun bitişleri",
+    body: `
+      <p>Her oyun kazanma veya kaybetmeyle bitmez. <strong>Pat</strong>, sırası gelen oyuncunun şahı tehdit altında değilken hiçbir yasal hamlesinin kalmamasıdır; sonuç beraberedir. Şah mat ile pat arasındaki fark, şahın tehdit altında olup olmamasıdır.</p>
+      <p>Diğer beraberlik örnekleri arasında iki oyuncunun anlaşması, aynı konumun üç kez tekrarlanması, elli hamle kuralı kapsamındaki uzun ilerlemesiz diziler ve mat için yeterli malzemenin kalmaması bulunur. Yalnız şahların kalması, şah-fil veya şah-at gibi bazı konumlar genellikle mat için yetersizdir.</p>
+      <p><strong>Uygulama notu:</strong> Üç tekrar veya 50 hamle kuralı hakkı mevcut konumda oluştuğunda beraberlik talep edebilirsin. Bazı karmaşık ölü konumlar uygulamada otomatik olarak tanınmayabilir.</p>
+    `
+  },
+  {
+    title: "Botla çalışma ve düşünme rutini",
+    body: `
+      <p>Botla oynarken amaç yalnızca kazanmak değil, her hamlede iyi bir düşünme alışkanlığı kurmaktır. Bir konumda durup önce tahtayı tarif et: şahlar nerede, hangi taşlar korunmuyor, açık hatlar ve geçer piyonlar nerede?</p>
+      <ol><li>Rakibin son hamlesinin yaptığı tehdidi bul.</li><li>Şah çekme, alma ve tehdit adaylarını sırala.</li><li>Her aday hamle için rakibin en güçlü cevabını düşün.</li><li>Hamleni oynamadan önce kendi şahının güvende olduğunu doğrula.</li><li>Hamle sonrası kısa not al: Ne gördüm, neyi kaçırdım, hangi ilke işe yaradı?</li></ol>
+      <p>Öğrenme modunda kuralları ve koordinatları, pratik modunda öğrendiklerini uygulamayı, rekabetçi modda ise daha dikkatli hesaplamayı hedefle. Bir kayıp, doğru incelendiğinde sonraki oyunda kullanılabilecek bir derse dönüşür.</p>
+    `
+  }
+];
+
+// ---------- Taktik bulmacaları ----------
+function sqIdx(name){ return idx(8-parseInt(name[1]), FILES.indexOf(name[0])); }
+function setupPuzzleBoard(pieces){
+  board=Array(64).fill(null); turn='w';
+  castling={wK:false,wQ:false,bK:false,bQ:false}; enPassant=null;
+  pieces.forEach(([sq,t,c])=>{ board[sqIdx(sq)]={t,c}; });
+  selected=null; gameOver=false; lastMove=null; pendingPromotion=null;
+  historySnapshots=[]; moveLog=[]; captured={w:[],b:[]}; halfMoves=0; positionKeys=[positionKey()];
+}
+const PUZZLES_REAL=[
+ {id:'p1', title:'Bedava vezir!', text:'Beyaz oynar ve kazanır. Siyah veziri korumasız — hangi taşınla onu alabilirsin?', pieces:[['e1','k','w'],['g1','k','b'],['d5','q','b'],['c3','n','w'],['e5','p','b']], solution:['c3','d5'], hint:'Atın L hareketini hatırla: c3 atı hangi karelere gider?'},
+ {id:'p2', title:'Şah ve mat!', text:'Beyaz oynar, mat eder. Vezirini öyle bir yere koy ki siyah şah kaçamasın.', pieces:[['g1','k','w'],['h8','k','b'],['g7','p','b'],['h7','p','b'],['d1','q','w']], solution:['d1','d8'], hint:'Arka sıraya (8. yataya) bak. Orada vezir ne yapar?'},
+ {id:'p3', title:'Kale çatalı!', text:'Beyaz oynar ve çatal yapar: tek hamlede şah ve kaleye birden saldırır. Kale d8’de fil tarafından korunuyor.', pieces:[['e1','k','w'],['e8','k','b'],['a8','r','b'],['d1','r','w'],['a2','p','w'],['a7','p','b'],['c7','b','w']], solution:['d1','d8'], hint:'Kaleyi d8’e çıkar: şahı kontrol eder, aynı sıradaki a8 kalesine de saldırır.'},
+ {id:'p4', title:'Bağlama (pin) tuzağı!', text:'Beyaz oynar ve siyah atı şahına bağlar: at kaçarsa şah zarar görür. Filini hangi çapraza koyacaksın?', pieces:[['g1','k','w'],['g8','k','b'],['f7','n','b'],['c2','b','w'],['g7','p','b'],['f2','p','w']], solution:['c2','b3'], hint:'Fil b3’ten hangi çaprazla f7 atına ve arkasındaki g8 şahına uzanır?'}
+];
+function puzzleStarsTotal(){ return Object.values(puzzleSolved).reduce((a,v)=>a+(v.stars||0),0); }
+function renderPuzzleTabs(){
+  document.getElementById('puzzleTabs').innerHTML=PUZZLES_REAL.map((pz,i)=>{
+    const s=puzzleSolved[pz.id];
+    const label=s?('⭐'.repeat(s.stars||1)):'🔒';
+    return `<button type="button" class="${i===currentPuzzle?'active':''}" onclick="loadPuzzle(${i})">${i+1}. ${pz.title} ${label}</button>`;
+  }).join('');
+  document.getElementById('puzzleStars').textContent='⭐ '.repeat(Math.min(12,puzzleStarsTotal()))||'';
+}
+function loadPuzzle(i){
+  currentPuzzle=i; const pz=PUZZLES_REAL[i];
+  setupPuzzleBoard(pz.pieces);
+  puzzleMistakes=0; puzzleSolvedNow=false;
+  document.getElementById('puzzleTitle').textContent=pz.title;
+  document.getElementById('puzzleText').innerHTML=pz.text;
+  document.getElementById('puzzleMsg').textContent='';
+  renderPuzzleTabs(); renderPuzzleBoard();
+  setStatus('🧩 Bulmacayı çöz: doğru hamleyi yap!');
+}
+function renderPuzzleBoard(){
+  const el=document.getElementById('puzzleBoard'); if(!el) return; let html='';
+  const selMoves=selected!=null?legalMovesFor(board,selected,castling,enPassant):[];
+  const targets={}; selMoves.forEach(m=>targets[m.to]=m);
+  for(let i=0;i<64;i++){
+    const r=row(i),c=col(i), light=(r+c)%2===0, pc=board[i];
+    let cls='sq '+(light?'light':'dark');
+    if(selected===i) cls+=' selected';
+    if(lastMove&&(lastMove.from===i||lastMove.to===i)) cls+=' last';
+    const isT=targets[i]; if(isT&&(pc||isT.ep)) cls+=' capture';
+    let inner='';
+    if(c===0) inner+=`<span class="coord r">${8-r}</span>`;
+    if(r===7) inner+=`<span class="coord f">${FILES[c]}</span>`;
+    if(pc) inner+=`<span class="${pc.c==='w'?'piece-w':'piece-b'}">${pc.c==='w'?PIECES[pc.t].sym:PIECES[pc.t].symB}</span>`;
+    else if(isT) inner+='<span class="dot"></span>';
+    const label=sqName(i)+' '+(pc?(pc.c==='w'?'Beyaz ':'Siyah ')+PIECES[pc.t].name:'boş kare')+(isT?' yasal hamle':'');
+    html+=`<button type="button" class="${cls}" data-sq="${i}" aria-label="${label}">${inner}</button>`;
+  }
+  el.innerHTML=html;
+  el.querySelectorAll('.sq').forEach(sq=>sq.addEventListener('click',()=>onPuzzleSquare(parseInt(sq.dataset.sq))));
+}
+function onPuzzleSquare(i){
+  if(puzzleSolvedNow) return;
+  const pz=PUZZLES_REAL[currentPuzzle];
+  if(selected!=null){
+    const moves=legalMovesFor(board,selected,castling,enPassant);
+    const m=moves.find(x=>x.to===i);
+    if(m){
+      if(sqName(m.from)===pz.solution[0] && sqName(m.to)===pz.solution[1]){
+        const cap=board[m.to]; board=applyToBoard(board,m); lastMove={from:m.from,to:m.to}; selected=null;
+        puzzleSolvedNow=true;
+        const stars=puzzleMistakes===0?3:(puzzleMistakes===1?2:1);
+        const prevStars=(puzzleSolved[pz.id]&&puzzleSolved[pz.id].stars)||0; puzzleSolved[pz.id]={stars:Math.max(prevStars,stars)}; saveProgress();
+        playSound('correct'); setTimeout(()=>playSound('win'),250);
+        document.getElementById('puzzleMsg').innerHTML=`✅ <span style="color:var(--accent2)">Doğru! ${pz.title}</span> ${'⭐'.repeat(stars)} — ${cap?'Rakip taşını aldın.':''} Sonraki bulmaca için hazırsın!`;
+        setStatus('🎉 Bulmaca çözüldü!');
+        renderPuzzleTabs(); renderPuzzleBoard(); renderQuest(); renderProgram();
+renderAdvancedLessons();
+      } else {
+        puzzleMistakes++; playSound('illegal');
+        document.getElementById('puzzleMsg').innerHTML=`❌ <span style="color:var(--red)">Olmadı.</span> ${pz.hint}`;
+        selected=null; renderPuzzleBoard();
+      }
+      return;
+    }
+  }
+  const pc=board[i];
+  const pc2=board[i];
+  if(pc2&&pc2.c==='w'){ selected=(selected===i)?null:i; if(selected!=null) playSound('select'); renderPuzzleBoard(); }
+  else if(selected!=null){ puzzleMistakes++; playSound('illegal'); document.getElementById('puzzleMsg').innerHTML=`❌ <span style="color:var(--red)">Olmadı.</span> ${PUZZLES_REAL[currentPuzzle].hint}`; selected=null; renderPuzzleBoard(); }
+  else { selected=null; renderPuzzleBoard(); }
+}
+let _savedPlay=null;
+function savePlayState(){
+  _savedPlay={board:cloneBoard(board),turn,castling:{...castling},enPassant,moveLog:[...moveLog],captured:JSON.parse(JSON.stringify(captured)),lastMove:lastMove?{...lastMove}:null,halfMoves,positionKeys:[...positionKeys],gameOver,selected,historySnapshots:JSON.parse(JSON.stringify(historySnapshots))};
+}
+function restorePlayState(){
+  if(!_savedPlay) return;
+  board=cloneBoard(_savedPlay.board); turn=_savedPlay.turn; castling={..._savedPlay.castling}; enPassant=_savedPlay.enPassant;
+  moveLog=[..._savedPlay.moveLog]; captured=JSON.parse(JSON.stringify(_savedPlay.captured)); lastMove=_savedPlay.lastMove;
+  halfMoves=_savedPlay.halfMoves; positionKeys=[..._savedPlay.positionKeys]; gameOver=_savedPlay.gameOver; selected=_savedPlay.selected;
+  historySnapshots=JSON.parse(JSON.stringify(_savedPlay.historySnapshots||[]));
+  clearTimeout(botTimer);
+  document.getElementById('youDot').classList.add('on'); document.getElementById('botDot').classList.remove('on');
+  render(); renderMode();
+  setStatus(gameOver?'Oyun bitti — Yeni Oyun ile başla.':gameMode==='local'?(turn==='w'?'Beyazın sırası — bir taş seç!':'Siyahın sırası — bir taş seç!'):(turn==='w'?'Senin sıran — bir taş seç!':'🤖 Bot düşünüyor...'));
+  if(turn==='b'&&!gameOver&&gameMode!=='local') botTimer=setTimeout(botMove,700);
+}
+function nextPuzzle(){ loadPuzzle((currentPuzzle+1)%PUZZLES_REAL.length); }
+const PROGRAM_ITEMS=[
+ {id:'open', label:'Açılış tuzağı çalış: 1.e4 e5 2.Nf3 Nc6 3.Bc4’te şaşırtıcı hamleleri gör.'},
+ {id:'fork', label:'Çatal refleksi: atla şah + veziri aynı anda tehdit etmeyi tekrarla.'},
+ {id:'pin', label:'Şiş ve bağlama: fil/kale ile arkadaki değerli taşı gör.'},
+ {id:'pawn', label:'Geçer piyon görevi: piyonunu terfi karesine kadar sürmeyi planla.'},
+ {id:'endgame', label:'Oyun sonu: şah + vezirle matı 10 hamlede bulmayı öğren.'},
+ {id:'match', label:'Şampiyonluk maçı: Magnus Avcısı modunda en güçlü bota karşı tam maç oyna.'}
+];
+function renderProgram(){
+  document.getElementById('programList').innerHTML=PROGRAM_ITEMS.map(it=>`
+    <label class="checkline"><input type="checkbox" ${programDone[it.id]?'checked':''} onchange="toggleProgram('${it.id}',this.checked)"><span>${it.label}</span></label>`).join('')+
+    `<p style="font-size:13px;color:var(--muted)">İşaretlediğin maddeler bu cihazda saklanır. Magnus Avcısı modunda aşamaların koşullarını takip edebilirsin.</p>`;
+}
+const ADVANCED_LESSONS = [
+  {
+    title: "Açılış tuzağını anlamak: Blackburne–Shilling saldırısı",
+    body: `<p><strong>Notasyon:</strong> Cebirsel gösterimde <strong>N=at</strong>, <strong>B=fil</strong>, <strong>R=kale</strong>, <strong>Q=vezir</strong>, <strong>K=şah</strong> demektir. “x” taş alma, “+” şah ve “#” mattır.</p>
+<p>Bu fikir, Siyah'ın erken ve açgözlü vezir hamlesini cezalandırır; garanti bir tuzak değildir. Örnek yasal dizi:</p>
+<p><code>1. e4 e5 2. Nf3 Nc6 3. Bc4 Nd4?! 4. Nxe5! Qg5 5. Bxf7+ Ke7 6. O-O Qxe5 7. Bxg8 Rxg8</code></p>
+<p>Beyaz önce e5 piyonunu alarak merkezi açar. <code>5. Bxf7+</code> şahı e7'ye sürer; ardından rok ile beyaz şah güvene geçerken fil g8'deki atı alır. Siyah'ın <code>6...Qxe5</code> ile atı geri alması, atın alınmasını önleyemez. Beyaz bir piyon kazanır; fakat konum otomatik olarak kazanılmış değildir: <code>7...Rxg8</code> sonrasında Siyah gelişip karşı oyun arayabilir.</p>
+<p><strong>Refütasyon ve ders:</strong> Siyah <code>3...Nd4</code> yerine doğal gelişim yapmalı veya <code>4. Nxe5</code> sonrasında veziri maceraya sokmamalıdır. Beyaz için de “rakip aynı hatayı kesin yapar” düşüncesi yanlıştır; örneğin siyah oyuncu erken sapmayı önceden biliyorsa bu fikir yalnızca normal merkez ve gelişim ilkelerine dönüştürülmelidir. Tuzak ezberlemekten çok, tempo kazanırken şah güvenliği ve gelişim üstünlüğünü hesaplayın.</p>`
+  },
+  {
+    title: "Somut taktik: Légal fikri ve aşırı yüklenmiş vezir",
+    body: `<p>Bu kombinasyon, vezirin korunuyor görünmesine rağmen iki fil ve atın mat ağı kurmasını gösterir. Başlangıç dizisi:</p>
+<p><code>1. e4 e5 2. Nf3 d6 3. Bc4 Bg4 4. Nc3 Nf6 5. Nxe5!</code></p>
+<p>Beyaz at e5'e geldiğinde d1'deki vezir, g4'teki filin çaprazında kalır. Siyah açgözlülükle <code>5...Bxd1?</code> oynarsa fil g4-f3-e2-d1 yolundan veziri alır. Beyaz'ın somut cevabı:</p>
+<p><code>6. Bxf7+ Ke7 7. Nd5#</code></p>
+<p><code>6. Bxf7+</code> f7'deki piyonu alıp şahı sıkıştırır; <code>7. Nd5#</code> ise d5'teki atın e7'ye şah çekmesiyle kaçış karelerini kapatır. Siyahın veziri alması bu yüzden maddi kazanç değil mattır.</p>
+<p>Bu bir <em>zorunlu</em> galibiyet iddiası değildir: Siyah <code>5...Bxd1?</code> yerine atı veya merkezi savunmayı seçerek bu fikri önleyebilir. Hesap yaparken her hamleden sonra “şah çekişler, alışlar, tehditler” sırasını uygulayın; özellikle rakip taşının bir görevi (burada veziri almak) başka bir savunma görevini ortadan kaldırıyor mu diye bakın.</p>`
+  },
+  {
+    title: "Son oyun: geçer piyon, muhalefet ve tempo",
+    body: `<p>Geçer piyon, rakip piyonlarının durduramadığı piyondur. Şahlar ve piyonlar azaldığında sonuç çoğunlukla tek bir tempoya bağlıdır. Temel şah-piyon örneğinde Beyaz: <strong>Şah e5, piyon e4</strong>; Siyah: <strong>Şah e7</strong>; hamle Siyah'tadır. Siyah şahın doğrudan karşısında durmak yerine yana çekilmesi White'ın ilerlemesine izin verir:</p>
+<p><code>1...Kd7 2. Kf6 Ke8 3. Kg7</code></p>
+<p>Pratik kural: Şahlar aynı dikeyde aralarında bir kare olacak biçimde karşı karşıyaysa buna <strong>doğrudan muhalefet</strong> denir. Hamle sırası rakipteyse, rakibi yana kaçmaya zorlayıp piyon şahını öne taşıyabilirsiniz. Rakip şah piyonun önündeyse şahı piyonun önüne geçirmenin yolunu arayın; piyonun hamlesini otomatik yapmayın.</p>
+<p>İki kanatta geçer piyon varsa uzak geçer piyon rakip şahı bir kanada çekebilir. Örneğin Beyaz'ın a-kanadında ilerleyen geçer piyonu, Siyah şahını a tarafına bağlarken merkezdeki şah kendi piyonunu destekleyebilir. Her hamleden önce terfi karesini, rakip şahın karelerini ve <strong>yedek tempo</strong> piyon hamlesini sayın. Muhalefet tek başına kazanmaz; piyonun karesi, şahların konumu ve hamle sırası birlikte hesaplanmalıdır.</p>`
+  },
+  {
+    title: "Hata analizi ve tahtayı zihinde canlandırma",
+    body: `<p>Bir hatayı yalnızca “taşı yanlış yere koydum” diye etiketlemek yerine, karar zincirini ayırın. Her kritik konum için şu dört soruyu yazın: <strong>(1)</strong> Rakibin son hamlesi neyi değiştirdi? <strong>(2)</strong> Rakibin şah çekiş, alış ve doğrudan tehditleri neler? <strong>(3)</strong> Benim aday hamlelerim hangileri? <strong>(4)</strong> Her adaydan sonra rakibin en güçlü cevabı ne?</p>
+<p>Örnek görselleştirme çalışması: Bir konumu 20 saniye inceleyin, sonra diyagramı kapatıp şu diziyi tahtaya bakmadan söyleyin: <code>1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6</code>. Ardından her taşın karesini ve saldırdığı kritik kareleri belirtin; son olarak yalnızca zihninizde <code>4. Ng5</code> hamlesini oynatıp Siyah'ın <code>4...d5</code> cevabını hesaplayın. Tahtayı yeniden açınca taşların karelerini ve saldırı ilişkilerini kontrol edin.</p>
+<p>Oyun sonrası analizi üç etikete bölün: <strong>hesap hatası</strong> (rakibin cevabını görmedim), <strong>aday hamle hatası</strong> (daha iyi seçeneği aramadım) ve <strong>değerlendirme hatası</strong> (sonucu yanlış yorumladım). Motor kullanıyorsanız önce kendi varyantınızı yazın, sonra motorun ilk iki önerisiyle karşılaştırın; yalnızca puan farkını değil, kaçırılan fikri kaydedin. Böylece ezber değil, tekrar edilebilir düşünme alışkanlığı gelişir.</p>`
+  },
+  {
+    title: "Bot'a karşı ciddi çalışma rutini",
+    body: `<p>Bot seviyesi sonucu değil, geri bildirim kalitesini ölçmek için kullanılır. 45 dakikalık bir oturum için şu planı uygulayın:</p>
+<ol><li><strong>10 dakika hazırlık:</strong> Tek bir tema seçin (ör. açık hat, zayıf piyon veya geçer piyon). İki kısa örnek konumu tahtaya kurun; hamleleri ezberlemek yerine planı ve rakibin karşı oyununu açıklayın.</li><li><strong>15 dakika oyun:</strong> Botu sizi sürekli ezmeyecek, fakat düşünmeye zorlayacak bir seviyeye ayarlayın. Mümkünse 10+5 veya daha uzun zaman kontrolü kullanın. Her kritik konumda en az iki aday hamle ve rakibin en güçlü cevabını hesaplayın; hamle günlüğüne kısa gerekçe yazın.</li><li><strong>15 dakika analiz:</strong> Önce motor kapalıyken üç kritik anı inceleyin. Sonra motorla yalnızca bu anları kontrol edin. Her biri için “kaçırdığım tehdit”, “daha iyi aday” ve “bir sonraki pratik kural” başlıklarını doldurun.</li><li><strong>5 dakika geri çağırma:</strong> En önemli konumu yeniden kurun, çözümü tahtaya bakmadan anlatın ve ertesi gün tekrar çözmek üzere kaydedin.</li></ol>
+<p>Aynı açılışı veya aynı bot seviyesini sonuç için art arda oynamayın; amaç farklı kararları ölçmektir. Haftada üç oturumdan sonra hata türlerini sayın: zaman yönetimi, tek hamlelik taktik, plan eksikliği veya son oyun tekniği. Bir sonraki haftanın temasını en sık tekrarlanan hataya göre seçin. Bu rutin güçlü bir rakibe karşı otomatik üstünlük vaat etmez; düzenli, ölçülebilir ve dürüst geri bildirim üretir.</p>`
+  }
+];
+
+
+function renderAdvancedLessons(){
+  const el=document.getElementById('advancedLessons'); if(!el) return;
+  el.innerHTML=ADVANCED_LESSONS.map((item,i)=>`<details class="accordion"><summary>${i+1}. ${item.title}</summary><div class="text">${item.body}</div></details>`).join('');
+}
+function toggleProgram(id,on){ programDone[id]=on; saveProgress(); playSound(on?'correct':'click'); renderQuest(); }
+
+// ---------- Açılış ekranı ----------
+let splashDismissed=false;
+function dismissSplash(){
+  if(splashDismissed) return; splashDismissed=true;
+  const sp=document.getElementById('splash');
+  sp.classList.add('gone'); document.getElementById('mainMenu').classList.remove('hidden');
+  setTimeout(()=>{ sp.style.display='none'; },650);
+}
+function openMainMenu(){ playSound('click'); document.getElementById('mainMenu').classList.remove('hidden'); }
+function menuChoose(what){
+  playSound('click');
+  if(['learning','local','magnus'].includes(what)){
+    showTab('play');
+    if(gameMode!==what){ changeMode(what); if(gameMode!==what) return; }
+  } else showTab(what);
+  document.getElementById('mainMenu').classList.add('hidden');
+}
+setTimeout(dismissSplash,3200);
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(b&&!b.classList.contains('sq')&&!b.disabled&&b.id!=='soundBtn') playSound('click');},true);
+document.addEventListener('keydown',e=>{ if(!splashDismissed&&(e.key==='Enter'||e.key===' ')){ e.preventDefault(); dismissSplash(); } });
+
+newGame();
+buildLessons();
+showCompleteLessons();
+renderSoundBtn();
+renderProgram();
+renderAdvancedLessons();
+</script>
+</body>
+</html>

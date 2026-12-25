@@ -1,0 +1,114 @@
+name: Build desktop & mobile
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+jobs:
+  windows-exe:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - run: npm ci || npm install
+      - run: npm run build:win
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SatrancAkademi-Windows-exe
+          path: dist/*.exe
+      - if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.exe
+
+  linux-appimage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - run: npm ci || npm install
+      - run: npm run build:linux
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SatrancAkademi-Linux-AppImage
+          path: dist/*.AppImage
+      - if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.AppImage
+
+  android-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: android-actions/setup-android@v3
+      - name: Build debug APK from web assets
+        run: |
+          set -e
+          SDK=$ANDROID_HOME
+          BT=$SDK/build-tools/35.0.0
+          PLATFORM=$SDK/platforms/android-35/android.jar
+          WORK=$(mktemp -d)
+          mkdir -p $WORK/src/com/satranc/ogrenme $WORK/res/values $WORK/assets
+          cp web/index.html $WORK/assets/index.html
+          cat > $WORK/AndroidManifest.xml <<'XML'
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.satranc.ogrenme">
+            <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="35" />
+            <application android:theme="@style/AppTheme" android:label="Satranç Öğrenme" android:allowBackup="false" android:supportsRtl="true" android:usesCleartextTraffic="false">
+              <activity android:name=".MainActivity" android:screenOrientation="unspecified" android:exported="true">
+                <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+              </activity>
+            </application>
+          </manifest>
+          XML
+          cat > $WORK/res/values/styles.xml <<'XML'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources><style name="AppTheme" parent="android:style/Theme.Material.Light.NoActionBar"><item name="android:fontFamily">sans</item><item name="android:colorAccent">#1565C0</item><item name="android:navigationBarColor">#000000</item><item name="android:windowLightStatusBar">true</item><item name="android:statusBarColor">#FFFFFF</item></style></resources>
+          XML
+          cat > $WORK/src/com/satranc/ogrenme/MainActivity.java <<'JAVA'
+          package com.satranc.ogrenme;
+          import android.app.Activity; import android.os.Bundle; import android.view.Window;
+          import android.webkit.WebSettings; import android.webkit.WebView; import android.webkit.WebViewClient;
+          public final class MainActivity extends Activity {
+            private WebView webView;
+            protected void onCreate(Bundle savedInstanceState){ super.onCreate(savedInstanceState);
+              requestWindowFeature(Window.FEATURE_NO_TITLE); webView=new WebView(this);
+              webView.setWebViewClient(new WebViewClient()); WebSettings s=webView.getSettings();
+              s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setAllowFileAccess(true); s.setAllowContentAccess(false);
+              s.setBuiltInZoomControls(false); s.setDisplayZoomControls(false);
+              setContentView(webView); webView.loadUrl("file:///android_asset/index.html"); }
+            public void onBackPressed(){ if(webView!=null&&webView.canGoBack()) webView.goBack(); else super.onBackPressed(); }
+            protected void onDestroy(){ if(webView!=null){ webView.destroy(); webView=null; } super.onDestroy(); }
+          }
+          JAVA
+          mkdir -p $WORK/compiled $WORK/gen $WORK/linked $WORK/classes $WORK/dex
+          $BT/aapt2 compile --dir $WORK/res -o $WORK/compiled/resources.zip
+          $BT/aapt2 link -o $WORK/linked/base.apk -I $PLATFORM --manifest $WORK/AndroidManifest.xml --java $WORK/gen --min-sdk-version 24 --target-sdk-version 35 --auto-add-overlay $WORK/compiled/resources.zip
+          javac -encoding UTF-8 -source 8 -target 8 -classpath $PLATFORM -d $WORK/classes $WORK/src/com/satranc/ogrenme/MainActivity.java
+          $BT/d8 --min-api 24 --lib $PLATFORM --output $WORK/dex $(find $WORK/classes -name '*.class')
+          (cd $WORK/dex && zip -q $WORK/linked/base.apk classes.dex)
+          (cd $WORK && zip -q $WORK/linked/base.apk assets/index.html)
+          $BT/zipalign -f -p 4 $WORK/linked/base.apk $WORK/aligned.apk
+          keytool -genkeypair -v -keystore $WORK/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname 'CN=Android Debug,O=Android,C=US' >/dev/null 2>&1
+          $BT/apksigner sign --ks $WORK/debug.keystore --ks-pass pass:android --ks-key-alias androiddebugkey --out satranc-akademi.apk $WORK/aligned.apk
+          $BT/apksigner verify --verbose satranc-akademi.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SatrancAkademi-Android-APK
+          path: satranc-akademi.apk
+      - if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: satranc-akademi.apk
+
+  ios-note:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: echo "iOS: kaynaksı ios/ klasöründe. macOS + Xcode ve Apple imzası gerektiğinden bu işleyici yalnızca bilgi verir; derleme Mac'te yapılır (bkz. ios/README.md)."

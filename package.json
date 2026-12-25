@@ -1,0 +1,26 @@
+{
+  "name": "satranc-akademi",
+  "version": "1.0.0",
+  "description": "Türkçe satranç öğrenme uygulaması — Ali'nin Tahtası",
+  "license": "MIT",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build:win": "electron-builder --win portable --x64",
+    "build:linux": "electron-builder --linux AppImage",
+    "build:mac": "electron-builder --mac dmg"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.satrancakademi2027.satrancakademi",
+    "productName": "Satranc Akademi",
+    "directories": { "output": "dist" },
+    "files": ["main.js", "web/**/*"],
+    "win": { "target": [{ "target": "portable", "arch": ["x64"] }] },
+    "linux": { "target": [{ "target": "AppImage", "arch": ["x64"] }], "category": "Game" },
+    "mac": { "target": [{ "target": "dmg", "arch": ["x64", "arm64"] }] }
+  }
+}

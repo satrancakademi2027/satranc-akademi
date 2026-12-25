@@ -1,0 +1,170 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Build the current offline chess web app into a minimal Android WebView APK.
+# The project is intentionally generated under /tmp; only the requested APK is
+# left in /workspace.
+ROOT="/workspace"
+APP_HTML="$ROOT/satranc-ogrenme/index.html"
+OUT_APK="$ROOT/satranc-ogren.apk"
+SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-$HOME/Android/Sdk}}"
+BUILD_TOOLS="${ANDROID_BUILD_TOOLS:-$SDK/build-tools/35.0.0}"
+PLATFORM="${ANDROID_PLATFORM:-$SDK/platforms/android-35/android.jar}"
+WORK="$(mktemp -d /tmp/chess-apk-build.XXXXXX)"
+trap 'rm -rf "$WORK"' EXIT
+
+# Google ships the native SDK packaging tools as x86-64 binaries. On ARM64
+# hosts (including this build environment), use the installed QEMU user-mode
+# runner and its small x86-64 runtime if available.
+run_native() {
+  if [[ "$(uname -m)" == "aarch64" && "$(file -b "$1")" == *"x86-64"* ]]; then
+    local qemu="$(command -v qemu-x86_64-static || true)"
+    local root="${ANDROID_X86_RUNTIME:-/tmp/x86root}"
+    if [[ -z "$qemu" || ! -e "$root/lib64/ld-linux-x86-64.so.2" ]]; then
+      echo "ARM64 host needs qemu-x86_64-static and an x86-64 runtime at $root" >&2
+      exit 1
+    fi
+    "$qemu" -L "$root" "$@"
+  else
+    "$@"
+  fi
+}
+
+for f in "$APP_HTML" "$PLATFORM" "$BUILD_TOOLS/aapt2" "$BUILD_TOOLS/d8" "$BUILD_TOOLS/zipalign" "$BUILD_TOOLS/apksigner"; do
+  if [[ ! -f "$f" || ! -x "$f" && "$f" != "$APP_HTML" && "$f" != "$PLATFORM" ]]; then
+    echo "Missing required build file: $f" >&2
+    exit 1
+  fi
+done
+
+mkdir -p "$WORK/src/com/satranc/ogrenme" "$WORK/res/values" "$WORK/assets"
+cp "$APP_HTML" "$WORK/assets/index.html"
+
+cat > "$WORK/AndroidManifest.xml" <<'EOF'
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.satranc.ogrenme">
+    <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="35" />
+    <application
+        android:theme="@style/AppTheme"
+        android:label="Satranç Öğrenme"
+        android:allowBackup="false"
+        android:supportsRtl="true"
+        android:usesCleartextTraffic="false">
+        <activity
+            android:name=".MainActivity"
+            android:screenOrientation="unspecified"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>
+EOF
+
+cat > "$WORK/res/values/styles.xml" <<'EOF'
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="AppTheme" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#1565C0</item>
+        <item name="android:navigationBarColor">#000000</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:statusBarColor">#FFFFFF</item>
+    </style>
+</resources>
+EOF
+
+cat > "$WORK/src/com/satranc/ogrenme/MainActivity.java" <<'EOF'
+package com.satranc.ogrenme;
+
+import android.app.Activity;
+import android.os.Bundle;
+import android.view.Window;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+
+public final class MainActivity extends Activity {
+    private WebView webView;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        requestWindowFeature(Window.FEATURE_NO_TITLE);
+        webView = new WebView(this);
+        webView.setWebViewClient(new WebViewClient());
+        WebSettings settings = webView.getSettings();
+        settings.setJavaScriptEnabled(true);
+        settings.setDomStorageEnabled(true);
+        settings.setAllowFileAccess(true);
+        settings.setAllowContentAccess(false);
+        settings.setBuiltInZoomControls(false);
+        settings.setDisplayZoomControls(false);
+        setContentView(webView);
+        webView.loadUrl("file:///android_asset/index.html");
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (webView != null && webView.canGoBack()) {
+            webView.goBack();
+        } else {
+            super.onBackPressed();
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (webView != null) {
+            webView.destroy();
+            webView = null;
+        }
+        super.onDestroy();
+    }
+}
+EOF
+
+# Compile resources and manifest.
+mkdir -p "$WORK/compiled-res" "$WORK/gen" "$WORK/linked"
+run_native "$BUILD_TOOLS/aapt2" compile --dir "$WORK/res" -o "$WORK/compiled-res/resources.zip"
+run_native "$BUILD_TOOLS/aapt2" link \
+  -o "$WORK/linked/base.apk" \
+  -I "$PLATFORM" \
+  --manifest "$WORK/AndroidManifest.xml" \
+  --java "$WORK/gen" \
+  --min-sdk-version 24 \
+  --target-sdk-version 35 \
+  --auto-add-overlay \
+  "$WORK/compiled-res/resources.zip"
+
+# Compile the tiny Activity and dex it with the platform's dx libraries.
+mkdir -p "$WORK/classes"
+javac -encoding UTF-8 -source 8 -target 8 -classpath "$PLATFORM" -d "$WORK/classes" \
+  "$WORK/src/com/satranc/ogrenme/MainActivity.java"
+mkdir -p "$WORK/dex"
+"$BUILD_TOOLS/d8" --min-api 24 --lib "$PLATFORM" --output "$WORK/dex" \
+  $(find "$WORK/classes" -name '*.class' -print)
+
+# Add dex and the current HTML asset, then align and debug-sign. aapt2's
+# command set differs across SDK releases, so use the standard ZIP tool here.
+# classes.dex must be at the APK root; the web app remains under assets/.
+(cd "$WORK/dex" && zip -q "$WORK/linked/base.apk" classes.dex)
+(cd "$WORK" && zip -q "$WORK/linked/base.apk" assets/index.html)
+run_native "$BUILD_TOOLS/zipalign" -f -p 4 "$WORK/linked/base.apk" "$WORK/aligned.apk"
+mkdir -p "$ROOT/.satranc-apk-signing"
+chmod 700 "$ROOT/.satranc-apk-signing"
+keystore="$ROOT/.satranc-apk-signing/debug.keystore"
+if [[ ! -f "$keystore" ]]; then
+  keytool -genkeypair -v -keystore "$keystore" -storepass android -alias androiddebugkey \
+    -keypass android -keyalg RSA -keysize 2048 -validity 10000 \
+    -dname 'CN=Android Debug,O=Android,C=US' >/dev/null 2>&1
+  chmod 600 "$keystore"
+fi
+run_native "$BUILD_TOOLS/apksigner" sign --ks "$keystore" --ks-pass pass:android --ks-key-alias androiddebugkey \
+  --out "$OUT_APK" "$WORK/aligned.apk"
+run_native "$BUILD_TOOLS/apksigner" verify --verbose "$OUT_APK"
+
+echo "Built: $OUT_APK ($(stat -c '%s bytes' "$OUT_APK"))"
