@@ -111,4 +111,4 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: echo "iOS: kaynaksı ios/ klasöründe. macOS + Xcode ve Apple imzası gerektiğinden bu işleyici yalnızca bilgi verir; derleme Mac'te yapılır (bkz. ios/README.md)."
+      - run: echo "iOS kaynagi ios/ klasorunde; derleme Mac + Xcode + Apple imzasi ile yapilir (bkz. ios/README.md)."
