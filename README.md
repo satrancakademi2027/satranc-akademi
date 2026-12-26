@@ -10,7 +10,7 @@ Türkçe, yeni başlayanlar için satranç öğrenme uygulaması. Telefonda, bil
 - 👑 **Ustalık Yolculuğu**: 4 taktik bulmaca, 5 ileri seviye ders, kademeli görev programı ve güçlü eğitim botuna karşı maçlar. *Not: Bu moddaki bot, uygulamanın içindeki bir eğitim botudur; belirli bir sonucu garanti etmez.*
 - 👥 **İki kişilik**: Aynı cihazda beyaz–siyah sırayla, bot yok. Tahtayı döndürme, hamle geçmişi ve geri alma.
 - 🌐 **Online**: Arkadaşınla internetten oyna — oda kur, 6 harfli kodu paylaş, arkadaşın katılsın. Tahta, saatler (10 dk + hamle başına 2 sn) ve sonuç **sunucuda** tutulur; her hamle sunucuda doğrulanır, uydurma hamle geçmez. Terk, beraberlik teklifi/kabul/ret, rövanş (renkler takas edilir). Kopan oyuncu bağlandığında maça kaldığı yerden döner; süre dolarsa saat kuralı devreye girer.
-- 🔄 **Otomatik güncelleme denetimi**: Uygulama açılışta GitHub'daki en yeni sürümü kontrol eder; yeni sürüm varsa haber verir ve indirme bağlantısını gösterir (arayüzden aç/kapat + "Şimdi denetle" düğmesi var). Not: Android'de yan yüklenen APK kendini sessizce güncelleyemez — güncellemeyi yine senin kurman gerekir.
+- 🔄 **Otomatik güncelleme denetimi**: Uygulama açılışta GitHub'daki en yeni sürümü kontrol eder; yeni sürüm varsa bildirim ve uygun bir düğme gösterir (arayüzden aç/kapat + "Şimdi denetle" düğmesi var). Android uygulamasında `AndroidAppUpdater` köprüsü mevcutsa yalnızca güvenilir adı `satranc-ogren.apk` veya `satranc-akademi.apk` olan APK'yı indirir; Android'in kurulum izni ve son kurulum onayı her zaman kullanıcıya aittir. Köprü yoksa, web/eski APK/Windows ortamında APK otomatik indirilmez; bunun yerine dürüstçe GitHub Release sayfasına dış bağlantı sunulur.
 - 🔊 Dosyasız ses efektleri (hamle, alma, şah, mat, yanlış hamle, düğme tıklama) ve aç/kapat düğmesi
 - 🎬 Unity tarzı açılış ekranı (atlanabilir) + ana menü
 - İlerleme (bulmaca yıldızları, görevler, ses tercihi) cihazda saklanır
@@ -20,10 +20,10 @@ Türkçe, yeni başlayanlar için satranç öğrenme uygulaması. Telefonda, bil
 | Platform | Nasıl |
 |---|---|
 | Web | https://satranc-online.satranc-akademi2027.workers.dev — bağlantısı olan herkes açabilir (site + online sunucusu aynı adreste) |
-| Windows (.exe) | Releases bölümünden Tauri `.exe`/kurulum (hafif, ~birkaç MB) ya da Electron portable `.exe` (daha büyük) |
+| Windows (.exe) | Releases bölümünden Tauri `.exe`/kurulum (hafif, ~birkaç MB) ya da Electron portable `.exe` (daha büyük). Web güncelleme düğmesi Windows'u uygulama içinden güncellemiş gibi davranmaz; Release sayfasını açar. |
 | Linux | Releases bölümünden AppImage |
-| Android | Releases bölümünden `satranc-akademi.apk`. Önceki yerel APK ile aynı imzalıdır; GitHub'daki v1.0.0 APK'sı farklı imzalı olduğundan onun üzerine kurulamaz. Yeniden kurmak uygulamanın yerel verilerini siler. |
-| iOS | Kaynak `ios/` klasöründe; Mac + Xcode ile derlenir (bkz. `ios/README.md`). Bu repoda imzalı iOS paketi yoktur çünkü iOS derlemesi Apple imzası ister. |
+| Android | Releases bölümünden `satranc-akademi.apk` veya `satranc-ogren.apk`. Android kabuğunda köprü varsa güncelleme uygulama içindeki tek düğmeyle indirmeyi başlatır; bilinmeyen kaynaklardan sessiz kurulum yapmaz. Kurulum izni, güvenlik uyarısı ve son yükleme onayı kullanıcı tarafından verilir. Eski sürümler için ilk geçişte normal Release bağlantısı gerekebilir. Önceki yerel APK ile aynı imzalı değilse Android üzerine kurulum yerine kaldırıp yeniden kurma gerekebilir; bu işlem yerel verileri silebilir. |
+| iOS | Kaynak `ios/` klasöründe; Mac + Xcode ile derlenir (bkz. `ios/README.md`). Bu repoda imzalı iOS paketi yoktur çünkü iOS dağıtımı Apple imzası ve uygun kanal (ör. TestFlight/App Store) ister. Web güncelleme akışı iOS uygulamasını APK ile güncellemez; gerekirse Release sayfasını yalnızca bilgi/fallback olarak açar. |
 
 ## Geliştirme
 

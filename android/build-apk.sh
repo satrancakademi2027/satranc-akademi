@@ -7,6 +7,8 @@ set -euo pipefail
 ROOT="/workspace"
 APP_HTML="$ROOT/satranc-akademi-app/web/index.html"
 OUT_APK="$ROOT/satranc-ogren.apk"
+VERSION_CODE=7
+VERSION_NAME="1.1.5"
 SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-$HOME/Android/Sdk}}"
 BUILD_TOOLS="${ANDROID_BUILD_TOOLS:-$SDK/build-tools/35.0.0}"
 PLATFORM="${ANDROID_PLATFORM:-$SDK/platforms/android-35/android.jar}"
@@ -52,8 +54,8 @@ cat > "$WORK/AndroidManifest.xml" <<'EOF'
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.satranc.ogrenme"
-    android:versionCode="6"
-    android:versionName="1.1.4">
+    android:versionCode="7"
+    android:versionName="1.1.5">
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
@@ -74,7 +76,7 @@ cat > "$WORK/AndroidManifest.xml" <<'EOF'
             </intent-filter>
         </activity>
         <provider
-            android:name=".UpdateFileProvider"
+            android:name=".MainActivity$UpdateFileProvider"
             android:authorities="com.satranc.ogrenme.fileprovider"
             android:exported="false"
             android:grantUriPermissions="true">
@@ -119,6 +121,10 @@ import java.net.URL;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 public final class MainActivity extends Activity {
+    private static final String UPDATE_URL_PATTERN = "https://github\\.com/satrancakademi2027/satranc-akademi/releases/download/v[0-9]+\\.[0-9]+\\.[0-9]+/(satranc-ogren|satranc-akademi)\\.apk";
+    private static final long MAX_UPDATE_BYTES = 100L * 1024L * 1024L;
+    private static final int MAX_REDIRECTS = 5;
+    private static final String[] REDIRECT_HOSTS = { "github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com", "github-releases.githubusercontent.com" };
     private WebView webView;
     private final AtomicBoolean updating = new AtomicBoolean(false);
     private File pendingApk;
@@ -134,6 +140,7 @@ public final class MainActivity extends Activity {
         @Override public android.os.ParcelFileDescriptor openFile(Uri uri, String mode) throws java.io.FileNotFoundException {
             File dir = new File(getContext().getCacheDir(), "updates");
             File file = new File(dir, "satranc-akademi.apk");
+            if (!"/updates/satranc-akademi.apk".equals(uri.getPath())) throw new java.io.FileNotFoundException("invalid update path");
             if (!file.exists()) throw new java.io.FileNotFoundException("update apk");
             return android.os.ParcelFileDescriptor.open(file, android.os.ParcelFileDescriptor.MODE_READ_ONLY);
         }
@@ -145,57 +152,84 @@ public final class MainActivity extends Activity {
         public String installApk(String value) {
             if (!updating.compareAndSet(false, true)) return "busy";
             try {
+                if (webView == null || !"file:///android_asset/index.html".equals(webView.getUrl())) { updating.set(false); return "unavailable"; }
                 Uri uri = Uri.parse(value == null ? "" : value.trim());
-                String host = uri.getHost() == null ? "" : uri.getHost();
-                String path = uri.getPath() == null ? "" : uri.getPath();
-                if (!"https".equals(uri.getScheme()) || !"github.com".equals(host) || !path.contains("/releases/") || !path.toLowerCase().endsWith(".apk")) {
+                String requested = uri.toString();
+                if (!requested.matches(UPDATE_URL_PATTERN) || uri.getQuery() != null || uri.getFragment() != null) {
                     updating.set(false);
                     return "invalid";
                 }
                 final boolean canInstall = Build.VERSION.SDK_INT < 26 || getPackageManager().canRequestPackageInstalls();
                 if (!canInstall) {
-                    Intent permission = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName()));
-                    permission.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                    startActivity(permission);
+                    updating.set(false);
+                    runOnUiThread(() -> {
+                        try {
+                            Intent permission = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName()));
+                            permission.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                            startActivity(permission);
+                            setMessage("🔐 Kurulum iznini açıp ardından güncelleme düğmesine yeniden dokun.");
+                        } catch (Exception e) {
+                            setMessage("⚠️ Kurulum izni ekranı açılamadı.");
+                        }
+                    });
+                    return "permission";
                 }
                 new Thread(() -> {
+                    File out = null;
                     try {
                         File dir = new File(getCacheDir(), "updates");
                         if (!dir.exists()) dir.mkdirs();
-                        File out = new File(dir, "satranc-akademi.apk");
-                        HttpURLConnection connection = (HttpURLConnection) new URL(value.trim()).openConnection();
-                        connection.setInstanceFollowRedirects(true);
-                        connection.setConnectTimeout(20000);
-                        connection.setReadTimeout(60000);
-                        connection.setRequestProperty("User-Agent", "Satranç Öğrenme");
+                        out = new File(dir, "satranc-akademi.apk.part");
+                        URL url = new URL(requested);
+                        HttpURLConnection connection = null;
+                        for (int redirects = 0; redirects <= MAX_REDIRECTS; redirects++) {
+                            if (!"https".equalsIgnoreCase(url.getProtocol()) || !isApprovedHost(url.getHost())) throw new Exception("unapproved host");
+                            connection = (HttpURLConnection) url.openConnection();
+                            connection.setInstanceFollowRedirects(false);
+                            connection.setConnectTimeout(20000); connection.setReadTimeout(60000);
+                            connection.setRequestProperty("User-Agent", "Satranç Öğrenme/1.1.5");
+                            int status = connection.getResponseCode();
+                            if (status >= 200 && status < 300) break;
+                            if (status < 300 || status >= 400 || redirects == MAX_REDIRECTS) throw new Exception("bad http status");
+                            String location = connection.getHeaderField("Location");
+                            if (location == null) throw new Exception("missing redirect");
+                            url = new URL(url, location); connection.disconnect(); connection = null;
+                        }
+                        if (connection == null) throw new Exception("no connection");
+                        long declared = connection.getContentLengthLong();
+                        if (declared < 1 || declared > MAX_UPDATE_BYTES) throw new Exception("invalid size");
                         InputStream input = connection.getInputStream();
                         FileOutputStream output = new FileOutputStream(out);
                         byte[] buffer = new byte[8192];
                         int read;
-                        while ((read = input.read(buffer)) != -1) output.write(buffer, 0, read);
+                        long total = 0;
+                        while ((read = input.read(buffer)) != -1) { total += read; if (total > MAX_UPDATE_BYTES) throw new Exception("too large"); output.write(buffer, 0, read); }
                         output.flush();
                         output.close();
                         input.close();
                         connection.disconnect();
-                        pendingApk = out;
-                        runOnUiThread(() -> {
-                            updating.set(false);
-                            if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
-                                setMessage("📥 Güncelleme indi. Kurulum iznini açıp yeniden “Şimdi uygulamadan güncelle”ye dokun.");
-                            } else {
-                                openInstaller(out);
-                            }
-                        });
+                        File apk = new File(dir, "satranc-akademi.apk");
+                        if (!out.renameTo(apk)) throw new Exception("cannot finalize download");
+                        android.content.pm.PackageInfo info = getPackageManager().getPackageArchiveInfo(apk.getAbsolutePath(), 0);
+                        if (info == null || !getPackageName().equals(info.packageName) || info.versionCode < 7) throw new Exception("invalid apk version");
+                        pendingApk = apk;
+                        runOnUiThread(() -> { updating.set(false); openInstaller(apk); });
                     } catch (Exception e) {
+                        if (out != null) out.delete();
                         updating.set(false);
                         runOnUiThread(() -> setMessage("⚠️ Güncelleme indirilemedi — internet bağlantını kontrol edip yeniden dene."));
                     }
                 }).start();
-                return canInstall ? "started" : "permission";
+                return "started";
             } catch (Exception e) {
                 updating.set(false);
                 return "invalid";
             }
+        }
+
+        private boolean isApprovedHost(String host) {
+            for (String approved : REDIRECT_HOSTS) if (approved.equalsIgnoreCase(host)) return true;
+            return false;
         }
 
         private void openInstaller(File apk) {
@@ -237,7 +271,8 @@ public final class MainActivity extends Activity {
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
         settings.setAllowFileAccessFromFileURLs(false);
-        settings.setAllowUniversalAccessFromFileURLs(false);
+        // Keep file:// cross-origin access for the existing online/GitHub flows.
+        settings.setAllowUniversalAccessFromFileURLs(true);
         settings.setAllowFileAccess(true);
         settings.setAllowContentAccess(false);
         settings.setBuiltInZoomControls(false);
@@ -298,13 +333,14 @@ mkdir -p "$ROOT/.satranc-apk-signing"
 chmod 700 "$ROOT/.satranc-apk-signing"
 keystore="$ROOT/.satranc-apk-signing/debug.keystore"
 if [[ ! -f "$keystore" ]]; then
-  keytool -genkeypair -v -keystore "$keystore" -storepass android -alias androiddebugkey \
-    -keypass android -keyalg RSA -keysize 2048 -validity 10000 \
-    -dname 'CN=Android Debug,O=Android,C=US' >/dev/null 2>&1
-  chmod 600 "$keystore"
+  echo "Required signing keystore is missing: $keystore" >&2
+  exit 1
 fi
+chmod 600 "$keystore"
+SIGNED_APK="$WORK/satranc-ogren.apk"
 run_native "$BUILD_TOOLS/apksigner" sign --ks "$keystore" --ks-pass pass:android --ks-key-alias androiddebugkey \
-  --out "$OUT_APK" "$WORK/aligned.apk"
-run_native "$BUILD_TOOLS/apksigner" verify --verbose "$OUT_APK"
+  --out "$SIGNED_APK" "$WORK/aligned.apk"
+run_native "$BUILD_TOOLS/apksigner" verify --verbose "$SIGNED_APK"
+cp "$SIGNED_APK" "$OUT_APK"
 
 echo "Built: $OUT_APK ($(stat -c '%s bytes' "$OUT_APK"))"

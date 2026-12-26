@@ -189,6 +189,43 @@
   @media (max-width:420px){body{padding-left:9px;padding-right:9px}.board-wrap{padding:7px;border-width:5px}.player{gap:6px;font-size:14px}.menu-card{padding:23px 14px}.menu-actions{gap:7px}}
   @media (prefers-reduced-motion:reduce){body:before,#splash:before,#mainMenu:before{animation:none}.tab,.mode,.sound-btn,button.action,.menu-actions button{transition:none}.sq .dot,.mini .sq .dot{animation:none}}
 
+  /* Karlı yılbaşı katmanı — kar yalnızca tahtanın dışındaki boş alanlarda görünür */
+  #snow{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+  #snow i{position:absolute;top:-14px;border-radius:50%;background:#fff;box-shadow:0 0 4px #fff9;animation:snowFall linear infinite}
+  @keyframes snowFall{to{transform:translate3d(var(--drift),105vh,0)}}
+  .piece-figure{position:relative;display:inline-block;line-height:1}
+  .santa-hat{position:absolute;left:50%;top:-.30em;width:1.05em;height:.58em;transform:translateX(-38%) rotate(-9deg);transform-origin:20% 90%;pointer-events:none;z-index:2}
+  .santa-hat:before{content:"";position:absolute;left:0;bottom:0;width:100%;height:72%;background:linear-gradient(135deg,#e2474f,#a9232c);border-radius:90% 12% 45% 45%}
+  .santa-hat:after{content:"";position:absolute;right:-.14em;bottom:-.02em;width:.30em;height:.30em;border-radius:50%;background:#fff;box-shadow:0 1px 2px #0005}
+  .santa-brim{position:absolute;left:8%;top:-.055em;width:84%;height:.17em;border-radius:99px;background:#fff;box-shadow:0 1px 2px #0004;pointer-events:none;z-index:3}
+  body.snowy{--bg:#274356;--bg-deep:#173242}
+  body.snowy{background:
+    radial-gradient(ellipse at 50% -8%,#f7fbffcc,transparent 52%),
+    radial-gradient(circle at 15% 8%,#ffffff2e,transparent 30%),
+    radial-gradient(circle at 85% 15%,#ffffff24,transparent 32%),
+    linear-gradient(160deg,#d7e5ee 0%,#9db6c6 34%,#5f7f93 68%,#35566c 100%)}
+  body.snowy:before{opacity:.95;background:
+    radial-gradient(circle at 14% 16%,#fff 0 2px,transparent 3px),
+    radial-gradient(circle at 78% 28%,#fff 0 2px,transparent 3px),
+    radial-gradient(circle at 30% 72%,#fff 0 2px,transparent 3px),
+    radial-gradient(circle at 62% 84%,#fff 0 2px,transparent 3px),
+    radial-gradient(circle at 88% 66%,#fff 0 1px,transparent 2px),
+    radial-gradient(circle at 8% 48%,#fff 0 1px,transparent 2px);background-size:190px 230px,250px 280px,210px 250px,290px 240px,160px 200px,180px 220px}
+  body.snowy:after{opacity:.34}
+  body.snowy h1{color:#183c51;text-shadow:0 1px 1px #fff9}
+  body.snowy header:before{color:#a42d35}
+  body.snowy .sub{color:#29485e;font-weight:700}
+  body.snowy .mode-title,body.snowy .mode-desc{color:#233f50}
+  body.snowy #message .sound-btn{margin-left:2px}
+  body.snowy #mainMenu{background:radial-gradient(ellipse at 50% 5%,#f5faff 0%,#b9cfdb 42%,#66869b 100%)}
+  body.snowy #mainMenu:before{inset:-240px 0 0;background:
+    radial-gradient(circle at 12% 30%,#fff 0 2px,transparent 3px),
+    radial-gradient(circle at 70% 70%,#fff 0 3px,transparent 4px),
+    radial-gradient(circle at 45% 50%,#ffffffbb 0 1px,transparent 2px);background-size:150px 210px,230px 270px,110px 160px;animation:menuSnow 14s linear infinite}
+  @keyframes menuSnow{from{transform:translateY(0)}to{transform:translateY(210px)}}
+  body.snowy .menu-card{box-shadow:0 20px 45px #243e4d77,inset 0 1px #fff6}
+  @media (prefers-reduced-motion:reduce){#snow{display:none}.santa-hat{animation:none}}
+
 </style>
 </head>
 <body>
@@ -324,6 +361,7 @@
 <div id="promotionModal" class="promo-modal hidden" role="dialog" aria-modal="true" aria-label="Piyon terfisi">
   <div class="promo-panel"><h2>Piyonun terfi etti!</h2><p>Hangi taşa dönüşsün?</p><div class="promo-buttons" id="promotionButtons"></div></div>
 </div>
+<div id="snow" aria-hidden="true"></div>
 <footer>♞ Satranç Öğren<br>Şahını koru, rakibin şahını mat et!<br>Telefonunda ana ekrana ekleyip uygulama gibi kullanabilirsin.</footer>
 
 <script>
@@ -650,7 +688,7 @@ function explainPlayerMove(m, res){
   const pieceName = PIECES[res.piece.t].name;
   let html='';
   if(oppMoves.length===0){
-    if(givesCheck){ setStatus('🏆 MAT! Kazandın!'); gameOver=true; setMessage('🎉 <b>MAT ETTİN!</b> Rakip şah kaçacak yer bulamadı. Harika oynadın babuş! Yeni oyun için <b>Yeni Oyun</b> düğmesine bas.'); return; }
+    if(givesCheck){ setStatus('🏆 MAT! Kazandın!'); gameOver=true; setMessage('🎉 <b>MAT ETTİN!</b> Rakip şah kaçacak yer bulamadı. Harika oynadın! Yeni oyun için <b>Yeni Oyun</b> düğmesine bas.'); return; }
     setStatus('Berabere!'); gameOver=true; setMessage('Oyun berabere bitti — rakibin hiç yasal hamlesi kalmadı ama şahı da tehdit altında değil. Bir daha dene!'); return;
   }
   // Tehdit analizi: taşın yeni karesi saldırıya açık mı?
@@ -815,6 +853,10 @@ function botScoreForWhite(m){
 }
 
 // ---------- Çizim ----------
+function pieceFigure(piece){
+  const sym=piece.c==='w'?PIECES[piece.t].sym:PIECES[piece.t].symB;
+  return `<span class="piece-figure"><span class="${piece.c==='w'?'piece-w':'piece-b'}">${sym}</span><span class="santa-hat" aria-hidden="true"></span><span class="santa-brim" aria-hidden="true"></span></span>`;
+}
 function render(){
   const el=document.getElementById('board'); let html='';
   const selMoves=selected!=null?legalMovesFor(board,selected,castling,enPassant):[];
@@ -829,7 +871,7 @@ function render(){
     const showFile=Math.floor(v/8)===7, showRank=v%8===0;
     if(showFile) inner+=`<span class="coord f">${FILES[c]}</span>`;
     if(showRank) inner+=`<span class="coord r">${8-r}</span>`;
-    if(p) inner+=`<span class="${p.c==='w'?'piece-w':'piece-b'}">${p.c==='w'?PIECES[p.t].sym:PIECES[p.t].symB}</span>`; else if(isTarget) inner+='<span class="dot"></span>';
+    if(p) inner+=pieceFigure(p); else if(isTarget) inner+='<span class="dot"></span>';
     const label=sqName(i)+' '+(p?(p.c==='w'?'Beyaz ':'Siyah ')+PIECES[p.t].name:'boş kare')+(isTarget?' yasal hamle':'');
     html+=`<button type="button" class="${cls}" data-sq="${i}" aria-label="${label}">${inner}</button>`;
   }
@@ -886,7 +928,7 @@ function buildLessons(){
   const grid=document.getElementById('pieceGrid');
   grid.innerHTML=Object.keys(PIECES).map(k=>`
     <button class="piece-card ${k===lessonPiece?'active':''}" onclick="selectLesson('${k}')">
-      <div class="big"><span class="piece-w">${PIECES[k].sym}</span></div>
+      <div class="big">${pieceFigure({t:k,c:'w'})}</div>
       <div class="name">${PIECES[k].name}</div>
       <div class="val">Değer: ${k==='k'?'∞ (paha biçilemez!)':VALUES[k]+' puan'}</div>
     </button>`).join('');
@@ -907,7 +949,7 @@ function buildLessons(){
   for(let r=0;r<5;r++) for(let c=0;c<5;c++){
     const i=idx(r,c), light=(r+c)%2===0, isC=i===center;
     let inner='';
-    if(isC) inner=`<span class="piece-w">${P.sym}</span>`;
+    if(isC) inner=pieceFigure({t:lessonPiece,c:'w'});
     else if(targets[i]){
       const isCapSquare = lessonPiece==='p' && (c!==2);
       inner = isCapSquare ? '<span class="dot" style="background:rgba(200,30,20,.6)"></span>' : '<span class="dot"></span>';
@@ -1022,7 +1064,7 @@ function showPromotion(m){
   pendingPromotion=m;
   const types=['q','r','b','n'];
   const color=board[m.from]?.c||turn;
-  document.getElementById('promotionButtons').innerHTML=types.map(t=>`<button type="button" aria-label="${PIECES[t].name} seç" title="${PIECES[t].name}" onclick="completePromotion('${t}')">${color==='w'?PIECES[t].sym:PIECES[t].symB}</button>`).join('');
+  document.getElementById('promotionButtons').innerHTML=types.map(t=>`<button type="button" aria-label="${PIECES[t].name} seç" title="${PIECES[t].name}" onclick="completePromotion('${t}')">${pieceFigure({t,c:color})}</button>`).join('');
   document.getElementById('promotionModal').classList.remove('hidden');
 }
 function completePromotion(t){
@@ -1478,7 +1520,7 @@ function renderPuzzleBoard(){
     let inner='';
     if(c===0) inner+=`<span class="coord r">${8-r}</span>`;
     if(r===7) inner+=`<span class="coord f">${FILES[c]}</span>`;
-    if(pc) inner+=`<span class="${pc.c==='w'?'piece-w':'piece-b'}">${pc.c==='w'?PIECES[pc.t].sym:PIECES[pc.t].symB}</span>`;
+    if(pc) inner+=pieceFigure(pc);
     else if(isT) inner+='<span class="dot"></span>';
     const label=sqName(i)+' '+(pc?(pc.c==='w'?'Beyaz ':'Siyah ')+PIECES[pc.t].name:'boş kare')+(isT?' yasal hamle':'');
     html+=`<button type="button" class="${cls}" data-sq="${i}" aria-label="${label}">${inner}</button>`;
@@ -1820,7 +1862,7 @@ function applyServerState(st){
   else if(finished){
     const res=st.result||{}; const myWin=res.winner===onlineColor;
     setStatus(res.winner==='draw'?'🤝 Berabere!':(myWin?'🏆 Kazandın!':'😢 Kaybettin'));
-    setMessage((res.winner==='draw'?'🤝 <b>Berabere!</b> ':'<b>'+(res.reason||'')+'</b> ')+(myWin?'🎉 Tebrikler babuş, rakibini yendin!':'Bir dahaki sefere! Rövanş isteyebilirsin.'));
+    setMessage((res.winner==='draw'?'🤝 <b>Berabere!</b> ':'<b>'+(res.reason||'')+'</b> ')+(myWin?'🎉 Tebrikler, rakibini yendin!':'Bir dahaki sefere! Rövanş isteyebilirsin.'));
     if(res.winner==='draw') playSound('draw'); else playSound(myWin?'win':'lose');
   } else if(turn===onlineColor){
     setStatus(st.inCheck?'⚠️ ŞAH altındasın — şahını kurtar!':'✅ Senin sıran — bir taş seç!');
@@ -1837,22 +1879,33 @@ if(document.addEventListener) document.addEventListener('visibilitychange',()=>{
 if(window.addEventListener) window.addEventListener('pageshow',()=>{ if(gameMode==='online'&&onlineRoom){ onlineRefreshState(); onlineConnectWs(); } });
 
 // ---------- 🔄 Otomatik güncelleme denetimi ----------
-const APP_VERSION='1.1.4';
+const APP_VERSION='1.1.5';
 const UPDATE_REPO='satrancakademi2027/satranc-akademi';
-const UPDATE_PLATFORM=(()=>{ const ua=(typeof navigator!=='undefined'&&navigator.userAgent)||''; return /Windows/i.test(ua)?'windows':(/Android/i.test(ua)?'android':'other'); })();
+const UPDATE_PLATFORM=(()=>{ const ua=(typeof navigator!=='undefined'&&navigator.userAgent)||''; if(/Android/i.test(ua)) return 'android'; if(/Windows/i.test(ua)) return 'windows'; if(/iPhone|iPad|iPod/i.test(ua)) return 'ios'; return 'web'; })();
 let pendingUpdateDownload=null;
+let pendingUpdateRelease=null;
+let pendingUpdateAssetName='';
+const trustedReleaseUrl=value=>{ try{ const u=new URL(value); const prefix='/'+UPDATE_REPO+'/releases/'; return u.protocol==='https:'&&u.hostname==='github.com'&&u.pathname.startsWith(prefix)?u.href:''; }catch(e){ return ''; } };
+const trustedApkUrl=value=>{ const url=trustedReleaseUrl(value); return url&&/\/releases\/download\/[^/]+\/[^/]+\.apk$/i.test(new URL(url).pathname)?url:''; };
+function updatePlatformText(){ return UPDATE_PLATFORM==='ios'?'iOS':UPDATE_PLATFORM==='windows'?'Windows':UPDATE_PLATFORM==='web'?'web tarayıcısı':'Android'; }
 window.__setUpdateMessage=text=>setMessage(onlineEscape(text));
 function hasInAppUpdater(){ return !!(window.AndroidAppUpdater&&typeof window.AndroidAppUpdater.installApk==='function'); }
 function startInAppUpdate(){
   if(!pendingUpdateDownload){ setMessage('⚠️ Önce güncelleme denetimi yapılsın.'); return; }
-  if(hasInAppUpdater()){
+  if(UPDATE_PLATFORM!=='android'){ openExternalUpdate(); return; }
+  if(!hasInAppUpdater()){ openExternalUpdate(); return; }
+  try{
     const result=window.AndroidAppUpdater.installApk(pendingUpdateDownload);
-    if(result==='started'){ setMessage('📥 Güncelleme indiriliyor… Android kurulum ekranı açılacak; kurulumu onaylaman yeterli.'); return; }
-    if(result==='permission'){ setMessage('📥 Güncelleme indiriliyor… Kurulum izni ekranı açılırsa “İzin ver”e dokun; indirme bitince kurulum ekranı açılacak.'); return; }
-    if(result==='busy'){ setMessage('📥 Güncelleme zaten indiriliyor.'); return; }
-  }
-  const a=document.createElement('a'); a.href=pendingUpdateDownload; a.download='satranc-akademi.apk'; document.body.appendChild(a); a.click(); a.remove();
-  setMessage('📥 İndirme başladı. İndirme bildirimindeki dosyaya dokunup kurulumu onaylaman yeterli.');
+    if(result==='started'){ setMessage('📥 Güncelleme indiriliyor. Android kurulum ekranı açılınca kurulumu sen onaylayacaksın.'); return; }
+    if(result==='permission'){ setMessage('🔐 Android kurulum izni gerekiyor. İzin verildikten sonra indirme/kurulum ekranındaki onayı sen vereceksin.'); return; }
+    if(result==='busy'){ setMessage('📥 Güncelleme zaten indiriliyor. İndirme bitince Android kurulum ekranındaki onayı ver.'); return; }
+    setMessage('⚠️ Android güncellemesi başlatılamadı. Dış bağlantıyla Release sayfasını açabilirsin.');
+  }catch(e){ setMessage('⚠️ Android güncellemesi başlatılamadı. Dış bağlantıyla Release sayfasını açabilirsin.'); }
+}
+function openExternalUpdate(){
+  if(!pendingUpdateRelease){ setMessage('⚠️ Güncelleme bağlantısı hazır değil. Önce yeniden denetle.'); return; }
+  window.open(pendingUpdateRelease,'_blank','noopener,noreferrer');
+  setMessage('🔗 Release sayfası açıldı. Bu ortamda güncelleme uygulama içinden kurulmaz; dosyayı indirip kurulumu cihazındaki yönergelerle onaylaman gerekir.');
 }
 function renderUpdateSetting(){
   const row=document.getElementById('updateRow'); if(!row) return;
@@ -1871,25 +1924,33 @@ async function checkForUpdate(manual){
     const r=await fetch('https://api.github.com/repos/'+UPDATE_REPO+'/releases/latest',{headers:{'Accept':'application/vnd.github+json'}});
     if(!r.ok) throw new Error('bağlantı');
     const d=await r.json();
-    const latest=(d.tag_name||'').replace(/^v/,'');
+    const latest=(d.tag_name||'').replace(/^v/i,'').trim();
+    if(!/^\d+(?:\.\d+){1,2}$/.test(latest)) throw new Error('geçersiz sürüm');
     if(latest&&compareVersions(latest,APP_VERSION)>0){
       const assets=Array.isArray(d.assets)?d.assets:[];
-      const wanted=UPDATE_PLATFORM==='android'?assets.find(a=>/\.apk$/i.test(a.name)):UPDATE_PLATFORM==='windows'?assets.find(a=>/\.(msi|exe|zip)$/i.test(a.name)):(assets.find(a=>/\.apk$/i.test(a.name))||assets.find(a=>/\.(msi|exe|zip)$/i.test(a.name)));
-      const trustedReleaseUrl=value=>{ try{ const u=new URL(value); return u.protocol==='https:'&&u.hostname==='github.com'&&u.pathname.startsWith('/'+UPDATE_REPO+'/releases/')?u.href:''; }catch(e){ return ''; } };
-      const url=trustedReleaseUrl(wanted&&wanted.browser_download_url)||trustedReleaseUrl(d.html_url);
-      pendingUpdateDownload=url||null;
+      const namedApk=assets.find(a=>/^(satranc-ogren|satranc-akademi)\.apk$/i.test(String(a.name||'')));
+      const wanted=UPDATE_PLATFORM==='android'?namedApk:(UPDATE_PLATFORM==='windows'?assets.find(a=>/\.(msi|exe|zip)$/i.test(String(a.name||''))):null);
+      const releaseUrl=trustedReleaseUrl(d.html_url);
+      const apkUrl=trustedApkUrl(namedApk&&namedApk.browser_download_url);
+      pendingUpdateDownload=UPDATE_PLATFORM==='android'&&hasInAppUpdater()?apkUrl||null:null;
+      pendingUpdateRelease=releaseUrl||null;
+      pendingUpdateAssetName=wanted?String(wanted.name):'';
       if(info) info.textContent='🆕 Yeni sürüm v'+latest+' çıktı!';
       setMessage('🆕 <b>Yeni sürüm var: v'+onlineEscape(latest)+'!</b> ');
       const msg=document.getElementById('message');
-      if(url){ const b=document.createElement('button'); b.type='button'; b.className='sound-btn'; b.textContent='⬇️ Şimdi uygulamadan güncelle'; b.onclick=startInAppUpdate; msg.appendChild(document.createTextNode(' ')); msg.appendChild(b); msg.appendChild(document.createTextNode(' İndirilecek: '+(wanted?onlineEscape(wanted.name):'güncelleme paketi')+'.')); }
-      else msg.appendChild(document.createTextNode(' Güncelleme dosyası bulunamadı.'));
+      if(pendingUpdateDownload){ const b=document.createElement('button'); b.type='button'; b.className='sound-btn'; b.textContent='⬇️ Android’de güncelle'; b.onclick=startInAppUpdate; msg.appendChild(document.createTextNode(' ')); msg.appendChild(b); msg.appendChild(document.createTextNode(' Android kurulum izni ve son onay senden istenir.')); }
+      else if(releaseUrl){ const b=document.createElement('button'); b.type='button'; b.className='sound-btn'; b.textContent='🔗 Release sayfasını aç'; b.onclick=openExternalUpdate; msg.appendChild(document.createTextNode(' ')); msg.appendChild(b); msg.appendChild(document.createTextNode(' '+updatePlatformText()+' ortamında otomatik APK kurulumu yapılmaz.')); }
+      else msg.appendChild(document.createTextNode(' Güvenilir Release bağlantısı bulunamadı.'));
+      if(UPDATE_PLATFORM==='android'&&!namedApk) msg.appendChild(document.createTextNode(' Kabul edilen APK adı bulunamadı (satranc-ogren.apk veya satranc-akademi.apk).'));
       playSound('correct');
     } else {
       pendingUpdateDownload=null;
+      pendingUpdateRelease=null;
+      pendingUpdateAssetName='';
       if(info) info.textContent='✓ Güncelsin (v'+APP_VERSION+')';
       if(manual) setMessage('✅ Uygulaman güncel: <b>v'+APP_VERSION+'</b>.');
     }
-  }catch(e){ if(info) info.textContent=''; if(manual) setMessage('⚠️ Güncelleme denetlenemedi — internet bağlantını kontrol et.'); }
+  }catch(e){ pendingUpdateDownload=null; pendingUpdateRelease=null; pendingUpdateAssetName=''; if(info) info.textContent=''; if(manual) setMessage('⚠️ Güncelleme denetlenemedi — GitHub bağlantısı veya sürüm bilgisi geçersiz.'); }
 }
 
 newGame();
@@ -1899,6 +1960,23 @@ renderSoundBtn();
 renderProgram();
 renderAdvancedLessons();
 renderUpdateSetting();
+document.body.classList.add('snowy');
+try{
+  if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+    const snow=document.getElementById('snow');
+    for(let i=0;i<46;i++){
+      const flake=document.createElement('i');
+      const size=2+Math.random()*4;
+      flake.style.left=(Math.random()*100)+'vw';
+      flake.style.width=size+'px'; flake.style.height=size+'px';
+      flake.style.opacity=(.45+Math.random()*.5).toFixed(2);
+      flake.style.setProperty('--drift',((Math.random()*70)-35)+'px');
+      flake.style.animationDuration=(9+Math.random()*9)+'s';
+      flake.style.animationDelay=(-Math.random()*14)+'s';
+      snow.appendChild(flake);
+    }
+  }
+}catch(e){}
 if(onlineAutoUpdate) setTimeout(()=>checkForUpdate(false),2500);
 </script>
 </body>

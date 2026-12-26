@@ -48,6 +48,9 @@ jobs:
           files: dist/*.AppImage
 
   android-apk:
+    # The legacy inline Android builder is obsolete; publish the locally built,
+    # signed APK until CI is migrated to the same maintained build script.
+    if: ${{ false }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
