@@ -193,11 +193,6 @@
   #snow{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
   #snow i{position:absolute;top:-14px;border-radius:50%;background:#fff;box-shadow:0 0 4px #fff9;animation:snowFall linear infinite}
   @keyframes snowFall{to{transform:translate3d(var(--drift),105vh,0)}}
-  .piece-figure{position:relative;display:inline-block;line-height:1}
-  .santa-hat{position:absolute;left:50%;top:-.30em;width:1.05em;height:.58em;transform:translateX(-38%) rotate(-9deg);transform-origin:20% 90%;pointer-events:none;z-index:2}
-  .santa-hat:before{content:"";position:absolute;left:0;bottom:0;width:100%;height:72%;background:linear-gradient(135deg,#e2474f,#a9232c);border-radius:90% 12% 45% 45%}
-  .santa-hat:after{content:"";position:absolute;right:-.14em;bottom:-.02em;width:.30em;height:.30em;border-radius:50%;background:#fff;box-shadow:0 1px 2px #0005}
-  .santa-brim{position:absolute;left:8%;top:-.055em;width:84%;height:.17em;border-radius:99px;background:#fff;box-shadow:0 1px 2px #0004;pointer-events:none;z-index:3}
   body.snowy{--bg:#274356;--bg-deep:#173242}
   body.snowy{background:
     radial-gradient(ellipse at 50% -8%,#f7fbffcc,transparent 52%),
@@ -224,7 +219,7 @@
     radial-gradient(circle at 45% 50%,#ffffffbb 0 1px,transparent 2px);background-size:150px 210px,230px 270px,110px 160px;animation:menuSnow 14s linear infinite}
   @keyframes menuSnow{from{transform:translateY(0)}to{transform:translateY(210px)}}
   body.snowy .menu-card{box-shadow:0 20px 45px #243e4d77,inset 0 1px #fff6}
-  @media (prefers-reduced-motion:reduce){#snow{display:none}.santa-hat{animation:none}}
+  @media (prefers-reduced-motion:reduce){#snow{display:none}}
 
 </style>
 </head>
@@ -853,10 +848,6 @@ function botScoreForWhite(m){
 }
 
 // ---------- Çizim ----------
-function pieceFigure(piece){
-  const sym=piece.c==='w'?PIECES[piece.t].sym:PIECES[piece.t].symB;
-  return `<span class="piece-figure"><span class="${piece.c==='w'?'piece-w':'piece-b'}">${sym}</span><span class="santa-hat" aria-hidden="true"></span><span class="santa-brim" aria-hidden="true"></span></span>`;
-}
 function render(){
   const el=document.getElementById('board'); let html='';
   const selMoves=selected!=null?legalMovesFor(board,selected,castling,enPassant):[];
@@ -871,7 +862,7 @@ function render(){
     const showFile=Math.floor(v/8)===7, showRank=v%8===0;
     if(showFile) inner+=`<span class="coord f">${FILES[c]}</span>`;
     if(showRank) inner+=`<span class="coord r">${8-r}</span>`;
-    if(p) inner+=pieceFigure(p); else if(isTarget) inner+='<span class="dot"></span>';
+    if(p) inner+=`<span class="${p.c==='w'?'piece-w':'piece-b'}">${p.c==='w'?PIECES[p.t].sym:PIECES[p.t].symB}</span>`; else if(isTarget) inner+='<span class="dot"></span>';
     const label=sqName(i)+' '+(p?(p.c==='w'?'Beyaz ':'Siyah ')+PIECES[p.t].name:'boş kare')+(isTarget?' yasal hamle':'');
     html+=`<button type="button" class="${cls}" data-sq="${i}" aria-label="${label}">${inner}</button>`;
   }
@@ -928,7 +919,7 @@ function buildLessons(){
   const grid=document.getElementById('pieceGrid');
   grid.innerHTML=Object.keys(PIECES).map(k=>`
     <button class="piece-card ${k===lessonPiece?'active':''}" onclick="selectLesson('${k}')">
-      <div class="big">${pieceFigure({t:k,c:'w'})}</div>
+      <div class="big"><span class="piece-w">${PIECES[k].sym}</span></div>
       <div class="name">${PIECES[k].name}</div>
       <div class="val">Değer: ${k==='k'?'∞ (paha biçilemez!)':VALUES[k]+' puan'}</div>
     </button>`).join('');
@@ -949,7 +940,7 @@ function buildLessons(){
   for(let r=0;r<5;r++) for(let c=0;c<5;c++){
     const i=idx(r,c), light=(r+c)%2===0, isC=i===center;
     let inner='';
-    if(isC) inner=pieceFigure({t:lessonPiece,c:'w'});
+    if(isC) inner=`<span class="piece-w">${P.sym}</span>`;
     else if(targets[i]){
       const isCapSquare = lessonPiece==='p' && (c!==2);
       inner = isCapSquare ? '<span class="dot" style="background:rgba(200,30,20,.6)"></span>' : '<span class="dot"></span>';
@@ -1064,7 +1055,7 @@ function showPromotion(m){
   pendingPromotion=m;
   const types=['q','r','b','n'];
   const color=board[m.from]?.c||turn;
-  document.getElementById('promotionButtons').innerHTML=types.map(t=>`<button type="button" aria-label="${PIECES[t].name} seç" title="${PIECES[t].name}" onclick="completePromotion('${t}')">${pieceFigure({t,c:color})}</button>`).join('');
+  document.getElementById('promotionButtons').innerHTML=types.map(t=>`<button type="button" aria-label="${PIECES[t].name} seç" title="${PIECES[t].name}" onclick="completePromotion('${t}')">${color==='w'?PIECES[t].sym:PIECES[t].symB}</button>`).join('');
   document.getElementById('promotionModal').classList.remove('hidden');
 }
 function completePromotion(t){
@@ -1520,7 +1511,7 @@ function renderPuzzleBoard(){
     let inner='';
     if(c===0) inner+=`<span class="coord r">${8-r}</span>`;
     if(r===7) inner+=`<span class="coord f">${FILES[c]}</span>`;
-    if(pc) inner+=pieceFigure(pc);
+    if(pc) inner+=`<span class="${pc.c==='w'?'piece-w':'piece-b'}">${pc.c==='w'?PIECES[pc.t].sym:PIECES[pc.t].symB}</span>`;
     else if(isT) inner+='<span class="dot"></span>';
     const label=sqName(i)+' '+(pc?(pc.c==='w'?'Beyaz ':'Siyah ')+PIECES[pc.t].name:'boş kare')+(isT?' yasal hamle':'');
     html+=`<button type="button" class="${cls}" data-sq="${i}" aria-label="${label}">${inner}</button>`;
@@ -1879,7 +1870,7 @@ if(document.addEventListener) document.addEventListener('visibilitychange',()=>{
 if(window.addEventListener) window.addEventListener('pageshow',()=>{ if(gameMode==='online'&&onlineRoom){ onlineRefreshState(); onlineConnectWs(); } });
 
 // ---------- 🔄 Otomatik güncelleme denetimi ----------
-const APP_VERSION='1.1.5';
+const APP_VERSION='1.1.6';
 const UPDATE_REPO='satrancakademi2027/satranc-akademi';
 const UPDATE_PLATFORM=(()=>{ const ua=(typeof navigator!=='undefined'&&navigator.userAgent)||''; if(/Android/i.test(ua)) return 'android'; if(/Windows/i.test(ua)) return 'windows'; if(/iPhone|iPad|iPod/i.test(ua)) return 'ios'; return 'web'; })();
 let pendingUpdateDownload=null;

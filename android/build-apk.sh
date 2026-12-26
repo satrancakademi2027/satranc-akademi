@@ -7,8 +7,8 @@ set -euo pipefail
 ROOT="/workspace"
 APP_HTML="$ROOT/satranc-akademi-app/web/index.html"
 OUT_APK="$ROOT/satranc-ogren.apk"
-VERSION_CODE=7
-VERSION_NAME="1.1.5"
+VERSION_CODE=8
+VERSION_NAME="1.1.6"
 SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-$HOME/Android/Sdk}}"
 BUILD_TOOLS="${ANDROID_BUILD_TOOLS:-$SDK/build-tools/35.0.0}"
 PLATFORM="${ANDROID_PLATFORM:-$SDK/platforms/android-35/android.jar}"
@@ -54,8 +54,8 @@ cat > "$WORK/AndroidManifest.xml" <<'EOF'
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.satranc.ogrenme"
-    android:versionCode="7"
-    android:versionName="1.1.5">
+    android:versionCode="8"
+    android:versionName="1.1.6">
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
@@ -187,7 +187,7 @@ public final class MainActivity extends Activity {
                             connection = (HttpURLConnection) url.openConnection();
                             connection.setInstanceFollowRedirects(false);
                             connection.setConnectTimeout(20000); connection.setReadTimeout(60000);
-                            connection.setRequestProperty("User-Agent", "Satranç Öğrenme/1.1.5");
+                            connection.setRequestProperty("User-Agent", "Satranç Öğrenme/1.1.6");
                             int status = connection.getResponseCode();
                             if (status >= 200 && status < 300) break;
                             if (status < 300 || status >= 400 || redirects == MAX_REDIRECTS) throw new Exception("bad http status");
@@ -211,7 +211,7 @@ public final class MainActivity extends Activity {
                         File apk = new File(dir, "satranc-akademi.apk");
                         if (!out.renameTo(apk)) throw new Exception("cannot finalize download");
                         android.content.pm.PackageInfo info = getPackageManager().getPackageArchiveInfo(apk.getAbsolutePath(), 0);
-                        if (info == null || !getPackageName().equals(info.packageName) || info.versionCode < 7) throw new Exception("invalid apk version");
+                        if (info == null || !getPackageName().equals(info.packageName) || info.versionCode < 8) throw new Exception("invalid apk version");
                         pendingApk = apk;
                         runOnUiThread(() -> { updating.set(false); openInstaller(apk); });
                     } catch (Exception e) {
