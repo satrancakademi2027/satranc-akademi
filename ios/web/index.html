@@ -1607,7 +1607,7 @@ document.addEventListener('keydown',e=>{ if(!splashDismissed&&(e.key==='Enter'||
 
 
 // ---------- 🌐 Online maç (sunucu-otoriter) ----------
-const ONLINE_API_FALLBACK='https://satranc-online.stellar-persimmon-29f.workers.dev';
+const ONLINE_API_FALLBACK='https://satranc-online.excessive-swing.workers.dev';
 const ONLINE_HOST=String(location.hostname||'').toLowerCase();
 const ONLINE_SAME_ORIGIN=/^https?:$/.test(location.protocol)&&ONLINE_HOST&&!['localhost','127.0.0.1','tauri.localhost'].includes(ONLINE_HOST)&&!ONLINE_HOST.endsWith('.localhost')&&!ONLINE_HOST.endsWith('.github.io');
 const ONLINE_API=ONLINE_SAME_ORIGIN?'':ONLINE_API_FALLBACK;
