@@ -132,6 +132,7 @@
     <div class="menu-actions">
       <button onclick="menuChoose('learning')">▶ Botla Oyna<small>Öğrenme ve pratik</small></button>
       <button onclick="menuChoose('local')">👥 İki Kişilik<small>Aynı cihazda</small></button>
+      <button onclick="menuChoose('online')">🌐 Online<small>Arkadaşınla internetten oyna</small></button>
       <button onclick="menuChoose('magnus')">👑 Magnus Avcısı<small>İleri eğitim</small></button>
       <button onclick="menuChoose('puzzle')">🧩 Taktik<small>Bulmacalar</small></button>
       <button class="full" onclick="menuChoose('lesson')">📚 Dersler ve Taşlar</button>
@@ -158,17 +159,21 @@
     <button class="mode" data-mode="competitive" onclick="changeMode('competitive')">🏆 Rekabetçi<small>Daha güçlü bot</small></button>
     <button class="mode magnus" data-mode="magnus" onclick="changeMode('magnus')">👑 Magnus Avcısı<small>Taktik + oyun sonu görevleri</small></button>
     <button class="mode" data-mode="local" onclick="changeMode('local')">👥 İki Kişilik<small>Aynı cihazda beyaz ve siyah</small></button>
+    <button class="mode" data-mode="online" onclick="changeMode('online')">🌐 Online<small>İnternetten arkadaşınla oyna</small></button>
   </div>
   <div class="mode-desc" id="modeDesc"></div>
   <div class="board-wrap">
-    <div class="player" id="topPlayer"><span class="avatar" id="topAvatar">🤖</span> <span id="topPlayerName">Bot</span> <span class="badge" id="botLevel">Kolay</span> <span class="turn-dot" id="botDot"></span><span id="capturedByBot" style="margin-left:auto;font-size:18px"></span></div>
+    <div class="player" id="topPlayer"><span class="avatar" id="topAvatar">🤖</span> <span id="topPlayerName">Bot</span> <span class="badge" id="botLevel">Kolay</span> <span class="badge" id="topClock" style="display:none">10:00</span> <span class="turn-dot" id="botDot"></span><span id="capturedByBot" style="margin-left:auto;font-size:18px"></span></div>
     <div id="board"></div>
-    <div class="player" id="bottomPlayer"><span class="avatar" id="bottomAvatar">😊</span> <span id="bottomPlayerName">Sen (Beyaz)</span> <span class="turn-dot on" id="youDot"></span><span id="capturedByYou" style="margin-left:auto;font-size:18px"></span></div>
+    <div class="player" id="bottomPlayer"><span class="avatar" id="bottomAvatar">😊</span> <span id="bottomPlayerName">Sen (Beyaz)</span> <span class="badge" id="bottomClock" style="display:none">10:00</span> <span class="turn-dot on" id="youDot"></span><span id="capturedByYou" style="margin-left:auto;font-size:18px"></span></div>
   </div>
   <div class="sound-row">
     <button type="button" class="sound-btn" id="rotateBtn" onclick="rotateBoard()" aria-pressed="false">↻ Tahtayı döndür</button>
     <button type="button" class="sound-btn" id="soundBtn" onclick="toggleSound()" aria-pressed="true">🔊 Sesler açık</button>
     <span style="color:var(--muted);font-size:12px">Sesler bu cihazda saklanır.</span>
+  </div>
+  <div id="updateRow" style="margin-top:6px;font-size:12px;color:var(--muted)"></div>
+  <div>
   </div>
   <div id="magnusQuest" class="quest hidden"></div>
   <div id="status">Senin sıran — bir taş seç!</div>
@@ -180,6 +185,29 @@
   </div>
   <div class="history" id="history"><b>Hamleler:</b> Henüz hamle yok.</div>
   <button class="action secondary" id="drawBtn" onclick="claimDraw()" style="display:none;margin-top:8px;width:100%">🤝 Beraberlik talep et</button>
+  <div id="onlinePanel" class="hidden" style="margin-top:12px;border:1px solid var(--border,#333);border-radius:12px;padding:12px">
+    <b>🌐 Online maç</b>
+    <div id="onlineInfo" style="color:var(--muted);font-size:13px;margin:6px 0">Oda kur ya da arkadaşının oda koduyla katıl.</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <input id="onlineName" type="text" maxlength="24" placeholder="Adın (örn. Ali)" style="padding:8px;border-radius:8px;max-width:160px">
+      <button type="button" class="action" id="onlineCreateBtn" onclick="onlineCreateRoom()">🎲 Oda kur</button>
+      <input id="onlineCode" type="text" maxlength="6" placeholder="ODA KODU" style="padding:8px;border-radius:8px;max-width:130px;text-transform:uppercase">
+      <button type="button" class="action secondary" id="onlineJoinBtn" onclick="onlineJoinRoom()">🔗 Katıl</button>
+    </div>
+    <div id="onlineRoomRow" style="display:none;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px">
+      <span>Oda kodun: <b id="onlineMyCode" style="font-size:18px;letter-spacing:2px">------</b></span>
+      <button type="button" class="sound-btn" onclick="onlineCopyCode()">📋 Kodu kopyala</button>
+      <span id="onlineWait" style="color:var(--muted);font-size:13px">Rakip bekleniyor…</span>
+    </div>
+    <div id="onlineActions" style="display:none;gap:8px;flex-wrap:wrap;margin-top:10px">
+      <button type="button" class="action secondary" id="onlineResignBtn" onclick="onlineResign()">🏳️ Terk et</button>
+      <button type="button" class="action secondary" id="onlineDrawBtn" onclick="onlineOfferDraw()">🤝 Beraberlik teklif et</button>
+      <button type="button" class="action secondary" id="onlineAcceptDrawBtn" onclick="onlineRespondDraw(true)" style="display:none">✅ Teklifi kabul et</button>
+      <button type="button" class="action secondary" id="onlineDeclineDrawBtn" onclick="onlineRespondDraw(false)" style="display:none">❌ Teklifi reddet</button>
+      <button type="button" class="action" id="onlineRematchBtn" onclick="onlineRematch()" style="display:none">🔁 Rövanş iste</button>
+      <button type="button" class="action secondary" onclick="onlineLeave()">🚪 Odadan ayrıl</button>
+    </div>
+  </div>
 </div>
 
 <!-- DERSLER -->
@@ -484,6 +512,7 @@ function saveProgress(){
 // ---------- Oyun akışı ----------
 function newGame(){
   clearTimeout(botTimer);
+  if(gameMode==='online'){ onlineEnterMode(); return; }
   pendingPromotion=null; document.getElementById('promotionModal').classList.add('hidden');
   document.getElementById('youDot').classList.add('on');
   document.getElementById('botDot').classList.remove('on');
@@ -578,6 +607,7 @@ function localMove(m){
 
 function playerMove(m){
   if(gameMode==='local'){ localMove(m); return; }
+  if(gameMode==='online'){ onlineSendMove(m); return; }
   const before=cloneBoard(board);
   const res=doMove(m,false);
   const givesCheck=inCheck(board,'b');
@@ -648,6 +678,7 @@ function botMove(){
 }
 
 function undoRound(){
+  if(gameMode==='online'){ setMessage('🌐 Online maçta geri alma yok — hamleler sunucuda sabitlenir.'); return; }
   clearTimeout(botTimer); pendingPromotion=null; document.getElementById('promotionModal').classList.add('hidden');
   if(gameOver && historySnapshots.length===0) return;
   if(historySnapshots.length===0){ setMessage('Geri alınacak hamle yok.'); return; }
@@ -667,7 +698,8 @@ function undoRound(){
 }
 
 function giveHint(){
-  if(gameOver||turn!=='w'||gameMode==='competitive'||gameMode==='magnus'||gameMode==='local'){ return; }
+  if(gameOver||gameMode==='online'){ setMessage('🌐 Online maçta ipucu yok — adil oyun!'); return; }
+  if(turn!=='w'||gameMode==='competitive'||gameMode==='magnus'||gameMode==='local'){ return; }
   const moves=allLegalMoves(board,'w',castling,enPassant);
   if(!moves.length) return;
   const scored=moves.map(m=>{
@@ -717,26 +749,35 @@ function render(){
     html+=`<button type="button" class="${cls}" data-sq="${i}" aria-label="${label}">${inner}</button>`;
   }
   el.innerHTML=html; el.querySelectorAll('.sq').forEach(sq=>sq.addEventListener('click',()=>onSquare(+sq.dataset.sq)));
-  const topColor=(gameMode==='local'&&boardRotated)?'w':'b', bottomColor=topColor==='w'?'b':'w';
+  const topColor=(gameMode==='online')?(onlineColor==='w'?'b':'w'):((gameMode==='local'&&boardRotated)?'w':'b'), bottomColor=topColor==='w'?'b':'w';
   const takenBy=c=>captured[c].map(t=>c==='w'?PIECES[t].symB:PIECES[t].sym).join('');
   document.getElementById('capturedByYou').textContent=takenBy(bottomColor); document.getElementById('capturedByBot').textContent=takenBy(topColor);
-  if(gameMode==='local'){
+  if(gameMode==='online'){
+    document.getElementById('topPlayerName').textContent=onlineOpponentName||'Rakip';
+    document.getElementById('bottomPlayerName').textContent='Sen ('+(onlineColor==='w'?'Beyaz':'Siyah')+')';
+    document.getElementById('topAvatar').textContent=topColor==='w'?'♔':'♚';
+    document.getElementById('bottomAvatar').textContent=bottomColor==='w'?'♔':'♚';
+  } else if(gameMode==='local'){
     document.getElementById('topPlayerName').textContent=topColor==='w'?'Beyaz':'Siyah';
     document.getElementById('bottomPlayerName').textContent=bottomColor==='w'?'Beyaz':'Siyah';
     document.getElementById('topAvatar').textContent=topColor==='w'?'♔':'♚';
     document.getElementById('bottomAvatar').textContent=bottomColor==='w'?'♔':'♚';
   }
   let h='<b>Hamleler:</b> '; if(!moveLog.length) h+='Henüz hamle yok.'; else for(let i=0;i<moveLog.length;i+=2) h+=`${i/2+1}. ${moveLog[i]}`+(moveLog[i+1]?` … ${moveLog[i+1]}&nbsp;&nbsp;`:'&nbsp;&nbsp;');
-  document.getElementById('history').innerHTML=h; document.getElementById('undoBtn').disabled=historySnapshots.length===0;
-  const current=positionKeys[positionKeys.length-1]; document.getElementById('drawBtn').style.display=(!gameOver&&(gameMode==='local'||turn==='w')&&(halfMoves>=100||positionKeys.filter(k=>k===current).length>=3))?'block':'none';
+  document.getElementById('history').innerHTML=h; document.getElementById('undoBtn').disabled=gameMode==='online'?true:historySnapshots.length===0;
+  const current=positionKeys[positionKeys.length-1]; document.getElementById('drawBtn').style.display=(!gameOver&&((gameMode==='online'&&turn===onlineColor)||gameMode==='local'||turn==='w')&&(halfMoves>=100||positionKeys.filter(k=>k===current).length>=3))?'block':'none';
   const rb=document.getElementById('rotateBtn'); if(rb) rb.setAttribute('aria-pressed',boardRotated?'true':'false');
-  const localDots=gameMode==='local'; document.getElementById('botDot').classList.toggle('on',localDots ? turn===topColor : turn==='b'&&!gameOver); document.getElementById('youDot').classList.toggle('on',localDots ? turn===bottomColor : turn==='w'&&!gameOver);
+  const localDots=gameMode==='local'; const onlineDots=gameMode==='online';
+  document.getElementById('botDot').classList.toggle('on',onlineDots ? turn===topColor&&!gameOver : (localDots ? turn===topColor : turn==='b'&&!gameOver));
+  document.getElementById('youDot').classList.toggle('on',onlineDots ? turn===bottomColor&&!gameOver : (localDots ? turn===bottomColor : turn==='w'&&!gameOver));
+  if(onlineDots) updateOnlineClocks();
 }
 function rotateBoard(){ boardRotated=!boardRotated; render(); playSound('click'); }
 
 function onSquare(i){
   if(pendingPromotion||gameOver) return;
-  const allowed=gameMode==='local'?turn:'w'; if(turn!==allowed) return;
+  if(gameMode==='online' && (!onlineRoom||!onlineServerState||onlineServerState.waiting)) return;
+  const allowed=gameMode==='local'?turn:(gameMode==='online'?onlineColor:'w'); if(turn!==allowed) return;
   if(selected!=null){ const m=legalMovesFor(board,selected,castling,enPassant).find(x=>x.to===i); if(m){ if(m.promo) showPromotion(m); else playerMove(m); return; } }
   const p=board[i];
   if(p&&p.c===allowed){ selected=selected===i?null:i; render(); if(selected!=null){ const moves=legalMovesFor(board,selected,castling,enPassant); playSound(moves.length?'select':'illegal'); setMessage(moves.length?`♟️ <b>${PIECES[p.t].name}</b> seçildi. Yasal karelerden birine dokun!`:`👑 ${PIECES[p.t].name} şu an hareket edemiyor.`); } }
@@ -822,6 +863,7 @@ function checkAutomaticDraw(){
   gameOver=true; recordMagnusFinished(); setStatus('🤝 Berabere!'); setMessage('Oyun berabere: '+why); render(); return true;
 }
 function claimDraw(){
+  if(gameMode==='online'){ onlineClaimDraw(); return; }
   const key=positionKeys[positionKeys.length-1];
   if(!gameOver && (gameMode==='local'||turn==='w') && (halfMoves>=100 || positionKeys.filter(k=>k===key).length>=3)){
     gameOver=true; recordMagnusFinished(); setStatus('🤝 Berabere!'); setMessage(halfMoves>=100?'50 hamle kuralıyla beraberlik talep ettin.':'Aynı konum üç kez tekrarlandığı için beraberlik talep ettin.'); render();
@@ -835,17 +877,28 @@ function renderMode(){
     learning:['Kolay','🌱 <b>Öğrenme:</b> kolay bota karşı oyna; hamle noktaları, açıklamalar ve ipuçları sana yol göstersin.'],
     practice:['Orta','🎯 <b>Pratik:</b> daha dikkatli bir bota karşı öğrendiklerini uygula; açıklamalar ve ipucu açık.'],
     competitive:['Daha güçlü','🏆 <b>Rekabetçi:</b> daha güçlü bota karşı oyna. İpucu kapalı; istersen son hamleni geri alabilirsin.'],
-    magnus:['👑 Şampiyon botu','👑 <b>Magnus Avcısı:</b> Gerçek bir şampiyonu yenmek garanti değildir — ama taktik bulmacaları, tuzaklar, oyun sonu dersleri ve kademeli bot maçlarıyla kendini geliştirebilirsin. İpucu kapalı, geri alma açık.']
+    magnus:['👑 Şampiyon botu','👑 <b>Magnus Avcısı:</b> Gerçek bir şampiyonu yenmek garanti değildir — ama taktik bulmacaları, tuzaklar, oyun sonu dersleri ve kademeli bot maçlarıyla kendini geliştirebilirsin. İpucu kapalı, geri alma açık.'],
+    online:['Online','🌐 <b>Online:</b> arkadaşınla internetten oyna. Oda kur, kodu paylaş; arkadaşın katılsın. Tahta, saatler ve sonuç sunucudan gelen ortak durumla güncellenir. Bağlantı kesilirse istemci yeniden bağlanmayı ve durumu tekrar almayı dener.']
   };
   document.querySelectorAll('.mode').forEach(b=>b.classList.toggle('active',b.dataset.mode===gameMode));
   document.getElementById('modeDesc').innerHTML=meta[gameMode][1];
-  document.getElementById('modeTitle').textContent=gameMode==='local'?'Aynı cihazda iki kişilik oyun':'Bota karşı oyun modu';
+  document.getElementById('modeTitle').textContent=gameMode==='local'?'Aynı cihazda iki kişilik oyun':(gameMode==='online'?'İnternetten arkadaşınla oyna':'Bota karşı oyun modu');
   document.getElementById('botLevel').textContent=gameMode==='magnus'?['Başlangıç botu','Orta bot','Güçlü bot','En güçlü bot','En güçlü bot'][magnusStage()]:meta[gameMode][0];
-  document.getElementById('hintBtn').disabled=(gameMode==='competitive'||gameMode==='magnus'||gameMode==='local');
-  document.getElementById('botLevel').classList.toggle('hidden',gameMode==='local');
-  document.getElementById('topAvatar').textContent=gameMode==='local'?(boardRotated?'♔':'♚'):'🤖'; document.getElementById('bottomAvatar').textContent=gameMode==='local'?(boardRotated?'♚':'♔'):'😊';
-  document.getElementById('topPlayerName').textContent=gameMode==='local'?(boardRotated?'Beyaz':'Siyah'):'Bot'; document.getElementById('bottomPlayerName').textContent=gameMode==='local'?(boardRotated?'Siyah':'Beyaz'):'Sen (Beyaz)';
-  document.getElementById('rotateBtn').classList.toggle('hidden',gameMode!=='local');
+  document.getElementById('hintBtn').disabled=(gameMode==='competitive'||gameMode==='magnus'||gameMode==='local'||gameMode==='online');
+  document.getElementById('botLevel').classList.toggle('hidden',gameMode==='local'||gameMode==='online');
+  document.getElementById('undoBtn').disabled=(gameMode==='online')?true:historySnapshots.length===0;
+  const _oc=document.getElementById('topClock'), _ob=document.getElementById('bottomClock');
+  if(_oc) _oc.style.display=gameMode==='online'?'':'none';
+  if(_ob) _ob.style.display=gameMode==='online'?'':'none';
+  const _op=document.getElementById('onlinePanel'); if(_op) _op.classList.toggle('hidden',gameMode!=='online');
+  if(gameMode==='online'){
+    document.getElementById('topAvatar').textContent=(onlineColor==='w')?'♚':'♔'; document.getElementById('bottomAvatar').textContent=(onlineColor==='w')?'♔':'♚';
+    document.getElementById('topPlayerName').textContent=onlineOpponentName||'Rakip'; document.getElementById('bottomPlayerName').textContent='Sen ('+(onlineColor==='w'?'Beyaz':'Siyah')+')';
+  } else {
+    document.getElementById('topAvatar').textContent=gameMode==='local'?(boardRotated?'♔':'♚'):'🤖'; document.getElementById('bottomAvatar').textContent=gameMode==='local'?(boardRotated?'♚':'♔'):'😊';
+    document.getElementById('topPlayerName').textContent=gameMode==='local'?(boardRotated?'Beyaz':'Siyah'):'Bot'; document.getElementById('bottomPlayerName').textContent=gameMode==='local'?(boardRotated?'Siyah':'Beyaz'):'Sen (Beyaz)';
+  }
+  document.getElementById('rotateBtn').classList.toggle('hidden',!(gameMode==='local'||gameMode==='online'));
   renderQuest();
 }
 function magnusStage(){
@@ -875,7 +928,9 @@ function renderQuest(){
 }
 function changeMode(mode){
   if(mode===gameMode) return;
+  if(gameMode==='online' && onlineRoom && !confirm('Online odadan ayrılıp mod değiştirmek istiyor musun?')) return;
   if(moveLog.length && !confirm('Modu değiştirince mevcut oyun sıfırlanacak. Devam edilsin mi?')) return;
+  if(gameMode==='online') onlineLeave(true);
   gameMode=mode; boardRotated=false; newGame();
 }
 function showPromotion(m){
@@ -1363,6 +1418,8 @@ function onPuzzleSquare(i){
         setStatus('🎉 Bulmaca çözüldü!');
         renderPuzzleTabs(); renderPuzzleBoard(); renderQuest(); renderProgram();
 renderAdvancedLessons();
+renderUpdateSetting();
+if(onlineAutoUpdate) setTimeout(()=>checkForUpdate(false),2500);
       } else {
         puzzleMistakes++; playSound('illegal');
         document.getElementById('puzzleMsg').innerHTML=`❌ <span style="color:var(--red)">Olmadı.</span> ${pz.hint}`;
@@ -1464,7 +1521,7 @@ function dismissSplash(){
 function openMainMenu(){ playSound('click'); document.getElementById('mainMenu').classList.remove('hidden'); }
 function menuChoose(what){
   playSound('click');
-  if(['learning','local','magnus'].includes(what)){
+  if(['learning','local','magnus','online'].includes(what)){
     showTab('play');
     if(gameMode!==what){ changeMode(what); if(gameMode!==what) return; }
   } else showTab(what);
@@ -1474,12 +1531,276 @@ setTimeout(dismissSplash,3200);
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(b&&!b.classList.contains('sq')&&!b.disabled&&b.id!=='soundBtn') playSound('click');},true);
 document.addEventListener('keydown',e=>{ if(!splashDismissed&&(e.key==='Enter'||e.key===' ')){ e.preventDefault(); dismissSplash(); } });
 
+
+// ---------- 🌐 Online maç (sunucu-otoriter) ----------
+const ONLINE_API_FALLBACK='https://satranc-online.stellar-persimmon-29f.workers.dev';
+const ONLINE_HOST=String(location.hostname||'').toLowerCase();
+const ONLINE_SAME_ORIGIN=/^https?:$/.test(location.protocol)&&ONLINE_HOST&&!['localhost','127.0.0.1','tauri.localhost'].includes(ONLINE_HOST)&&!ONLINE_HOST.endsWith('.localhost')&&!ONLINE_HOST.endsWith('.github.io');
+const ONLINE_API=ONLINE_SAME_ORIGIN?'':ONLINE_API_FALLBACK;
+let onlineRoom=null, onlineColor='w', onlineOpponentName='', onlineWs=null, onlineWsTimer=null, onlinePollTimer=null, onlineClockTimer=null, onlineServerState=null, onlineReconnects=0, onlineLastMoves=0, onlineAutoUpdate=true;
+try{ onlineAutoUpdate=localStorage.getItem('chessAutoUpdate')!=='off'; }catch(e){}
+function onlineEscape(value){ return String(value==null?'':value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function onlineErrorText(e){ return onlineEscape(e&&e.message?e.message:e); }
+function onlineStateMove(m){
+  if(!m||m.from==null||m.to==null) return null;
+  const from=typeof m.from==='string'?sqIdx(m.from):Number(m.from), to=typeof m.to==='string'?sqIdx(m.to):Number(m.to);
+  return Number.isInteger(from)&&Number.isInteger(to)&&from>=0&&from<64&&to>=0&&to<64?{from,to}:null;
+}
+function onlineStateBoard(value){
+  return Array.isArray(value)&&value.length===64?value.map(p=>p&&p.t&&p.c?{t:String(p.t),c:String(p.c)}:null):initialBoard();
+}
+function onlineSaveRoom(){ try{ if(onlineRoom) localStorage.setItem('chessOnlineRoom',JSON.stringify(onlineRoom)); else localStorage.removeItem('chessOnlineRoom'); }catch(e){} }
+function onlineLoadRoom(){ try{ const r=JSON.parse(localStorage.getItem('chessOnlineRoom')||'null'); if(r&&r.code&&r.token) return r; }catch(e){} return null; }
+function onlineEnterMode(){
+  clearTimeout(botTimer);
+  document.getElementById('onlinePanel').classList.remove('hidden');
+  const nm=document.getElementById('onlineName'); try{ nm.value=localStorage.getItem('chessOnlineName')||''; }catch(e){}
+  board=initialBoard(); turn='w'; castling={wK:true,wQ:true,bK:true,bQ:true}; enPassant=null;
+  selected=null; historySnapshots=[]; moveLog=[]; captured={w:[],b:[]}; gameOver=false; lastMove=null; halfMoves=0; positionKeys=[positionKey()]; legalCache={};
+  onlineServerState=null; onlineLastMoves=0;
+  const saved=onlineLoadRoom();
+  if(saved && !onlineRoom){
+    onlineRoom=saved; onlineColor=saved.color||'w';
+    document.getElementById('onlineMyCode').textContent=saved.code;
+    document.getElementById('onlineRoomRow').style.display='flex';
+    document.getElementById('onlineWait').textContent='Eski odana yeniden bağlanılıyor…';
+    document.getElementById('onlineInfo').textContent='Kayıtlı odan bulundu, yeniden bağlanıyorsun. Yeni oda kurmak istersen aşağıdaki butonu kullan.';
+    onlineConnectWs(); onlineStartPolling();
+  }
+  renderMode(); render();
+  if(!onlineRoom){ setStatus('🌐 Online: oda kur ya da kodla katıl!'); setMessage('🌐 <b>Online mod:</b> Önce <b>🎲 Oda kur</b> düğmesine bas ve oda kodunu arkadaşına gönder; ya da arkadaşının kodunu yazıp <b>🔗 Katıl</b> de. Saatler: 10 dakika + hamle başına 2 saniye.'); }
+}
+async function onlineApi(path,body){
+  const r=await fetch(ONLINE_API+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok) throw new Error(d.error||('Sunucu hatası ('+r.status+')'));
+  return d;
+}
+function onlineMyName(){ const v=(document.getElementById('onlineName').value||'').trim().slice(0,24); try{ if(v) localStorage.setItem('chessOnlineName',v); }catch(e){} return v||'Oyuncu'; }
+async function onlineCreateRoom(){
+  try{
+    onlineLeave(true);
+    const d=await onlineApi('/api/rooms',{name:onlineMyName()});
+    onlineRoom={code:d.code,token:d.token,color:d.color}; onlineColor=d.color; onlineSaveRoom();
+    document.getElementById('onlineMyCode').textContent=d.code;
+    document.getElementById('onlineRoomRow').style.display='flex';
+    document.getElementById('onlineWait').textContent='Rakip bekleniyor… kodu arkadaşına gönder!';
+    document.getElementById('onlineInfo').textContent='Oda kuruldu 🎉 Sen Beyaz\'sın. Kodu arkadaşına gönder, katılınca oyun başlar.';
+    onlineConnectWs(); onlineStartPolling();
+    setStatus('🌐 Oda kuruldu — rakip bekleniyor…'); setMessage('🎉 <b>Odan kuruldu!</b> Kod: <b>'+d.code+'</b> — bunu arkadaşına gönder. Katılınca oyun başlayacak.');
+    playSound('correct');
+  }catch(e){ setMessage('❌ Oda kurulamadı: '+onlineErrorText(e)+' (İnternet bağlantını kontrol et.)'); playSound('illegal'); }
+}
+async function onlineJoinRoom(){
+  const code=(document.getElementById('onlineCode').value||'').trim().toUpperCase();
+  if(!/^[A-Z0-9]{6}$/.test(code)){ setMessage('❌ 6 harfli oda kodunu yaz (örn. AB3K7Q).'); playSound('illegal'); return; }
+  try{
+    onlineLeave(true);
+    const d=await onlineApi('/api/rooms/'+code+'/join',{name:onlineMyName()});
+    onlineRoom={code,token:d.token,color:d.color}; onlineColor=d.color; onlineSaveRoom();
+    document.getElementById('onlineMyCode').textContent=code;
+    document.getElementById('onlineRoomRow').style.display='flex';
+    document.getElementById('onlineWait').textContent='Oyun başladı!';
+    onlineConnectWs(); onlineStartPolling();
+    setStatus('🌐 Odaya katıldın — Sen Siyah\'sın!'); setMessage('✅ <b>Odaya katıldın!</b> Sen <b>Siyah</b>\'sın, tahta senin açından döndürüldü. Rakip ilk hamleyi yapacak, bekle.');
+    playSound('correct');
+  }catch(e){ setMessage('❌ Katılınamadı: '+onlineErrorText(e)); playSound('illegal'); }
+}
+function onlineCopyCode(){
+  const code=onlineRoom?onlineRoom.code:document.getElementById('onlineMyCode').textContent;
+  const done=()=>setMessage('📋 Oda kodu kopyalandı: <b>'+code+'</b> — arkadaşına gönder!');
+  if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(code).then(done).catch(()=>{ prompt('Oda kodu:',code); }); }
+  else prompt('Oda kodu:',code);
+}
+function onlineWsUrl(){
+  const base=ONLINE_API||location.origin;
+  return base.replace(/^http/,'ws')+'/ws/'+onlineRoom.code+'?token='+encodeURIComponent(onlineRoom.token);
+}
+function onlineConnectWs(){
+  if(!onlineRoom) return;
+  if(onlineWs&&[WebSocket.OPEN,WebSocket.CONNECTING].includes(onlineWs.readyState)) return;
+  try{ if(onlineWs) onlineWs.close(); }catch(e){}
+  try{
+    const ws=new WebSocket(onlineWsUrl()); onlineWs=ws;
+    ws.onopen=()=>{ onlineReconnects=0; };
+    ws.onmessage=(ev)=>{ try{ const m=JSON.parse(ev.data); if(m.type==='state') applyServerState(m.state); else if(m.type==='error') setMessage('⚠️ '+onlineErrorText(m.error)); }catch(e){} };
+    ws.onclose=()=>{ if(onlineWs===ws) onlineWs=null; if(gameMode==='online'&&onlineRoom){ onlineReconnects++; const wait=Math.min(1000*Math.pow(2,Math.min(onlineReconnects,4)),15000); onlineWsTimer=setTimeout(onlineConnectWs,wait); } };
+    ws.onerror=()=>{ try{ ws.close(); }catch(e){} };
+  }catch(e){}
+}
+function onlineStartPolling(){
+  if(onlinePollTimer) clearInterval(onlinePollTimer);
+  onlinePollTimer=setInterval(async()=>{
+    if(gameMode!=='online'||!onlineRoom) return;
+    if(onlineWs&&onlineWs.readyState===1) return;
+    onlineRefreshState();
+  },3000);
+}
+async function onlineRefreshState(){
+  if(gameMode!=='online'||!onlineRoom) return;
+  try{
+    const r=await fetch(ONLINE_API+'/api/rooms/'+encodeURIComponent(onlineRoom.code)+'/state?token='+encodeURIComponent(onlineRoom.token),{cache:'no-store'});
+    if(r.ok) applyServerState(await r.json());
+  }catch(e){}
+}
+function onlineStopTimers(){
+  clearTimeout(onlineWsTimer); onlineWsTimer=null;
+  if(onlinePollTimer){ clearInterval(onlinePollTimer); onlinePollTimer=null; }
+  if(onlineClockTimer){ clearInterval(onlineClockTimer); onlineClockTimer=null; }
+}
+function onlineSendWs(obj){
+  if(onlineWs&&onlineWs.readyState===1){ onlineWs.send(JSON.stringify(obj)); return true; }
+  return false;
+}
+async function onlinePost(action,extra){
+  if(!onlineRoom) return;
+  const body={token:onlineRoom.token,...(extra||{})};
+  try{
+    const r=await fetch(ONLINE_API+'/api/rooms/'+onlineRoom.code+'/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok) throw new Error(d.error||'İşlem başarısız');
+    applyServerState(d);
+  }catch(e){ setMessage('⚠️ '+onlineErrorText(e)); }
+}
+function onlineSendMove(m){
+  if(!onlineRoom){ setMessage('Önce oda kur ya da katıl!'); return; }
+  const payload={type:'move',from:sqName(m.from),to:sqName(m.to),promo:m.promo||null};
+  selected=null; render();
+  if(!onlineSendWs(payload)){ onlinePost('move',{from:payload.from,to:payload.to,promo:payload.promo}); }
+  setStatus('Hamlen gönderildi — rakip bekleniyor…');
+}
+function onlineResign(){ if(confirm('Maçı terk etmek istediğine emin misin?')){ if(!onlineSendWs({type:'resign'})) onlinePost('resign'); } }
+function onlineOfferDraw(){ if(!onlineSendWs({type:'draw-offer'})) onlinePost('draw-offer'); }
+function onlineRespondDraw(accept){ if(!onlineSendWs({type:accept?'draw-accept':'draw-decline'})) onlinePost(accept?'draw-accept':'draw-decline'); }
+function onlineClaimDraw(){ if(!onlineSendWs({type:'draw-claim'})) onlinePost('draw-claim'); }
+function onlineRematch(){ if(!onlineSendWs({type:'rematch'})) onlinePost('rematch'); }
+function onlineLeave(silent){
+  const was=onlineRoom; onlineRoom=null; onlineSaveRoom();
+  try{ if(onlineWs) onlineWs.close(); }catch(e){}
+  onlineWs=null; onlineStopTimers(); onlineServerState=null;
+  if(!silent&&was){ document.getElementById('onlineRoomRow').style.display='none'; document.getElementById('onlineActions').style.display='none'; document.getElementById('onlineMyCode').textContent='------'; document.getElementById('onlineInfo').textContent='Oda kur ya da arkadaşının oda koduyla katıl.'; }
+  if(!silent&&was){ setStatus('🌐 Online odadan ayrıldın.'); setMessage('Odadan ayrıldın. Yeni oda kurabilir ya da başka bir koda katılabilirsin.'); }
+}
+function fmtClock(ms){ ms=Math.max(0,ms||0); const s=Math.ceil(ms/1000); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); }
+function updateOnlineClocks(){
+  const st=onlineServerState; if(!st) return;
+  const top=document.getElementById('topClock'), bot=document.getElementById('bottomClock');
+  if(st.waiting||!st.clocks){ if(top) top.style.display='none'; if(bot) bot.style.display='none'; return; }
+  if(top) top.style.display=''; if(bot) bot.style.display='';
+  const now=Date.now(); let cw=Number(st.clocks.w)||0, cb=Number(st.clocks.b)||0;
+  const serverNow=Number(st.now)||0;
+  if(st.status==='active'&&serverNow){ const el=Math.max(0,now-serverNow); if(st.turn==='w') cw-=el; else cb-=el; }
+  const oppColor=onlineColor==='w'?'b':'w';
+  if(top) top.textContent=fmtClock(oppColor==='w'?cw:cb);
+  if(bot) bot.textContent=fmtClock(onlineColor==='w'?cw:cb);
+}
+function applyServerState(st){
+  if(!st||gameMode!=='online') return;
+  const prevMoves=onlineLastMoves;
+  onlineServerState=st;
+  if(st.myColor) onlineColor=st.myColor;
+  if(st.playerNames){ const opp=onlineColor==='w'?'b':'w'; onlineOpponentName=st.playerNames[opp]||''; }
+  board=onlineStateBoard(st.board); turn=st.turn==='b'?'b':'w'; castling={...(st.castling||{})}; enPassant=st.enPassant==null?null:Number(st.enPassant);
+  moveLog=[...(st.moveLog||[])]; captured={w:[...(st.captured?.w||[])],b:[...(st.captured?.b||[])]};
+  lastMove=onlineStateMove(st.lastMove); halfMoves=Number(st.halfMoves)||0;
+  positionKeys=Array.isArray(st.positionKeys)?[...st.positionKeys]:[];
+  selected=null; historySnapshots=[]; gameOver=st.status==='finished';
+  boardRotated=onlineColor==='b';
+  // Ses: yeni hamle geldiyse (kendi hamlemiz de dahil, yumuşak ton)
+  if(moveLog.length>prevMoves){
+    const lastMv=lastMove;
+    const iMadeIt=lastMv&&turn!==onlineColor;
+    if(lastMv){ const capSq=board[lastMv.to]; if(capSq&&moveLog[moveLog.length-1]&&moveLog[moveLog.length-1].includes('x')) playSound('capture'); else playSound(iMadeIt?'move':'select'); if(st.inCheck&&st.turn===onlineColor) setTimeout(()=>playSound('check'),180); }
+  }
+  onlineLastMoves=moveLog.length;
+  // Panel durumları
+  const actions=document.getElementById('onlineActions'), roomRow=document.getElementById('onlineRoomRow'), wait=document.getElementById('onlineWait');
+  if(onlineRoom){ if(roomRow) roomRow.style.display='flex'; if(document.getElementById('onlineMyCode')) document.getElementById('onlineMyCode').textContent=st.roomCode||onlineRoom.code; }
+  if(st.waiting){ if(wait) wait.textContent='Rakip bekleniyor… kodu arkadaşına gönder!'; if(actions) actions.style.display='none'; }
+  else if(actions){ actions.style.display='flex'; }
+  const oppOn=document.getElementById('onlineInfo');
+  if(oppOn&&!st.waiting){ const names=st.playerNames||{}; oppOn.innerHTML='🏁 <b>'+onlineEscape(names.w||'Beyaz')+'</b> vs <b>'+onlineEscape(names.b||'Siyah')+'</b> · Sen '+(onlineColor==='w'?'Beyaz ♔':'Siyah ♚')+(st.opponentConnected===false?' · ⚠️ Rakip şu an çevrimdışı; bağlantı geri gelirse oyun sürdürülebilir.':''); }
+  const resignBtn=document.getElementById('onlineResignBtn'), drawBtnO=document.getElementById('onlineDrawBtn'), accBtn=document.getElementById('onlineAcceptDrawBtn'), decBtn=document.getElementById('onlineDeclineDrawBtn'), remBtn=document.getElementById('onlineRematchBtn');
+  const finished=st.status==='finished';
+  if(resignBtn) resignBtn.style.display=finished||st.waiting?'none':'';
+  if(drawBtnO) drawBtnO.style.display=finished||st.waiting?'none':'';
+  const oppOffered=st.drawOfferBy&&st.drawOfferBy!==onlineColor;
+  if(accBtn) accBtn.style.display=oppOffered&&!finished?'':'none';
+  if(decBtn) decBtn.style.display=oppOffered&&!finished?'':'none';
+  if(remBtn){ remBtn.style.display=finished?'':'none'; if(finished&&st.rematchRequestedBy===onlineColor) remBtn.textContent='🔁 Rövanş istendi — rakip bekleniyor…'; else if(finished) remBtn.textContent='🔁 Rövanş iste'; }
+  if(st.drawOfferBy===onlineColor) setMessage('🤝 Beraberlik teklifin rakibe iletildi. Kabul ederse oyun berabere biter.');
+  else if(oppOffered) setMessage('🤝 Rakip beraberlik teklif etti! Kabul ya da ret düğmelerinden birini seç.');
+  // Durum / sonuç metni
+  if(st.waiting){ setStatus('🌐 Rakip bekleniyor…'); }
+  else if(finished){
+    const res=st.result||{}; const myWin=res.winner===onlineColor;
+    setStatus(res.winner==='draw'?'🤝 Berabere!':(myWin?'🏆 Kazandın!':'😢 Kaybettin'));
+    setMessage((res.winner==='draw'?'🤝 <b>Berabere!</b> ':'<b>'+(res.reason||'')+'</b> ')+(myWin?'🎉 Tebrikler babuş, rakibini yendin!':'Bir dahaki sefere! Rövanş isteyebilirsin.'));
+    if(res.winner==='draw') playSound('draw'); else playSound(myWin?'win':'lose');
+  } else if(turn===onlineColor){
+    setStatus(st.inCheck?'⚠️ ŞAH altındasın — şahını kurtar!':'✅ Senin sıran — bir taş seç!');
+    if(st.inCheck) setMessage('🔥 <b>ŞAH!</b> Şahını kaçır, engelle ya da saldıranı al!');
+  } else {
+    setStatus('⏳ Rakip düşünüyor…');
+  }
+  render(); renderMode();
+  if(onlineClockTimer) clearInterval(onlineClockTimer);
+  if(!finished) onlineClockTimer=setInterval(updateOnlineClocks,250); else updateOnlineClocks();
+}
+setInterval(()=>{ if(onlineWs&&onlineWs.readyState===1&&gameMode==='online') onlineSendWs({type:'ping'}); },20000);
+if(document.addEventListener) document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&gameMode==='online'&&onlineRoom){ onlineRefreshState(); onlineConnectWs(); } });
+if(window.addEventListener) window.addEventListener('pageshow',()=>{ if(gameMode==='online'&&onlineRoom){ onlineRefreshState(); onlineConnectWs(); } });
+
+// ---------- 🔄 Otomatik güncelleme denetimi ----------
+const APP_VERSION='1.1.0';
+const UPDATE_REPO='satrancakademi2027/satranc-akademi';
+const UPDATE_PLATFORM=(()=>{ const ua=(typeof navigator!=='undefined'&&navigator.userAgent)||''; return /Windows/i.test(ua)?'windows':(/Android/i.test(ua)?'android':'other'); })();
+function renderUpdateSetting(){
+  const row=document.getElementById('updateRow'); if(!row) return;
+  row.innerHTML='🔄 Otomatik güncelleme denetimi: <b>'+(onlineAutoUpdate?'Açık':'Kapalı')+'</b> <button type="button" class="sound-btn" onclick="toggleAutoUpdate()">'+(onlineAutoUpdate?'Kapat':'Aç')+'</button> <button type="button" class="sound-btn" onclick="checkForUpdate(true)">Şimdi denetle</button> <span id="updateInfo" style="color:var(--muted)"></span>';
+}
+function toggleAutoUpdate(){
+  onlineAutoUpdate=!onlineAutoUpdate;
+  try{ localStorage.setItem('chessAutoUpdate',onlineAutoUpdate?'on':'off'); }catch(e){}
+  renderUpdateSetting(); playSound('click');
+  setMessage(onlineAutoUpdate?'🔄 Otomatik güncelleme denetimi <b>açıldı</b>. Uygulama açılışta yeni sürüm var mı bakacak.':'🔄 Otomatik güncelleme denetimi <b>kapatıldı</b>.');
+}
+function compareVersions(a,b){ const pa=String(a).split('.').map(Number), pb=String(b).split('.').map(Number); for(let i=0;i<3;i++){ const d=(pa[i]||0)-(pb[i]||0); if(d) return d; } return 0; }
+async function checkForUpdate(manual){
+  const info=document.getElementById('updateInfo');
+  try{
+    const r=await fetch('https://api.github.com/repos/'+UPDATE_REPO+'/releases/latest',{headers:{'Accept':'application/vnd.github+json'}});
+    if(!r.ok) throw new Error('bağlantı');
+    const d=await r.json();
+    const latest=(d.tag_name||'').replace(/^v/,'');
+    if(latest&&compareVersions(latest,APP_VERSION)>0){
+      const assets=Array.isArray(d.assets)?d.assets:[];
+      const wanted=UPDATE_PLATFORM==='android'?assets.find(a=>/\.apk$/i.test(a.name)):UPDATE_PLATFORM==='windows'?assets.find(a=>/\.(msi|exe|zip)$/i.test(a.name)):null;
+      const trustedReleaseUrl=value=>{ try{ const u=new URL(value); return u.protocol==='https:'&&u.hostname==='github.com'&&u.pathname.startsWith('/'+UPDATE_REPO+'/releases/')?u.href:''; }catch(e){ return ''; } };
+      const url=trustedReleaseUrl(wanted&&wanted.browser_download_url)||trustedReleaseUrl(d.html_url);
+      if(info) info.textContent='🆕 Yeni sürüm v'+latest+' çıktı!';
+      setMessage('🆕 <b>Yeni sürüm var: v'+onlineEscape(latest)+'!</b> ');
+      const msg=document.getElementById('message');
+      if(url){ const a=document.createElement('a'); a.href=url; if(UPDATE_PLATFORM!=='android') a.target='_blank'; a.rel='noopener noreferrer'; a.textContent='İndirme sayfasını aç'; msg.appendChild(a); }
+      if(UPDATE_PLATFORM==='android'&&wanted) msg.appendChild(document.createTextNode(' (Android APK)'));
+      else if(UPDATE_PLATFORM==='windows'&&wanted) msg.appendChild(document.createTextNode(' (Windows paketi)'));
+      else msg.appendChild(document.createTextNode(' (platformuna uygun dosya için release sayfası)'));
+      playSound('correct');
+    } else {
+      if(info) info.textContent='✓ Güncelsin (v'+APP_VERSION+')';
+      if(manual) setMessage('✅ Uygulaman güncel: <b>v'+APP_VERSION+'</b>.');
+    }
+  }catch(e){ if(info) info.textContent=''; if(manual) setMessage('⚠️ Güncelleme denetlenemedi — internet bağlantını kontrol et.'); }
+}
+
 newGame();
 buildLessons();
 showCompleteLessons();
 renderSoundBtn();
 renderProgram();
 renderAdvancedLessons();
+renderUpdateSetting();
+if(onlineAutoUpdate) setTimeout(()=>checkForUpdate(false),2500);
 </script>
 </body>
 </html>
