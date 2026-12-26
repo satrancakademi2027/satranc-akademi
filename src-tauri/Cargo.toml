@@ -1,0 +1,16 @@
+[package]
+name = "satranc-akademi"
+version = "1.1.0"
+description = "Türkçe satranç öğrenme uygulaması — Ali'nin Tahtası (Tauri)"
+authors = ["Ali"]
+edition = "2021"
+
+[lib]
+name = "satranc_akademi_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }

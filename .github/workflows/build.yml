@@ -76,6 +76,8 @@ jobs:
           cat > $WORK/AndroidManifest.xml <<'XML'
           <?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.satranc.ogrenme">
+            <uses-permission android:name="android.permission.INTERNET" />
+            <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
             <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="35" />
             <application android:theme="@style/AppTheme" android:label="Satranç Öğrenme" android:allowBackup="false" android:supportsRtl="true" android:usesCleartextTraffic="false">
               <activity android:name=".MainActivity" android:screenOrientation="unspecified" android:exported="true">
@@ -123,6 +125,37 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: satranc-akademi.apk
+
+  tauri-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - run: npm ci || npm install
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: ${{ github.ref_name }}
+          releaseName: 'Satranc Akademi v__VERSION__ (Tauri)'
+          releaseBody: 'Tauri ile derlenmiş hafif PC sürümü (Electron alternatifine göre çok daha küçük). Ayrıntılar README içinde.'
+          releaseDraft: false
+          prerelease: false
+          args: --target x86_64-pc-windows-msvc
+          uploadPlainBinary: true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SatrancAkademi-Tauri-Windows
+          path: |
+            src-tauri/target/release/bundle/nsis/*.exe
+            src-tauri/target/release/bundle/msi/*.msi
+            src-tauri/target/release/*.exe
+        if-no-files-found: warn
 
   ios-note:
     runs-on: ubuntu-latest

@@ -1,0 +1,17 @@
+name = "satranc-online"
+main = "src/index.js"
+compatibility_date = "2026-12-25"
+
+# Static site served from ../web by the same Worker (assets are free on Workers).
+[assets]
+directory = "../web"
+binding = "ASSETS"
+
+# One Durable Object per room (SQLite storage — available on the free plan).
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "Room"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Room"]
