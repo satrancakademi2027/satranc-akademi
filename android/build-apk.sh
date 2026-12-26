@@ -5,7 +5,7 @@ set -euo pipefail
 # The project is intentionally generated under /tmp; only the requested APK is
 # left in /workspace.
 ROOT="/workspace"
-APP_HTML="$ROOT/satranc-ogrenme/index.html"
+APP_HTML="$ROOT/satranc-akademi-app/web/index.html"
 OUT_APK="$ROOT/satranc-ogren.apk"
 SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-$HOME/Android/Sdk}}"
 BUILD_TOOLS="${ANDROID_BUILD_TOOLS:-$SDK/build-tools/35.0.0}"
@@ -43,7 +43,11 @@ cp "$APP_HTML" "$WORK/assets/index.html"
 cat > "$WORK/AndroidManifest.xml" <<'EOF'
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.satranc.ogrenme">
+    package="com.satranc.ogrenme"
+    android:versionCode="2"
+    android:versionName="1.1.0">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="35" />
     <application
         android:theme="@style/AppTheme"
@@ -81,6 +85,8 @@ cat > "$WORK/src/com/satranc/ogrenme/MainActivity.java" <<'EOF'
 package com.satranc.ogrenme;
 
 import android.app.Activity;
+import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.Window;
 import android.webkit.WebSettings;
@@ -95,11 +101,26 @@ public final class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
         requestWindowFeature(Window.FEATURE_NO_TITLE);
         webView = new WebView(this);
-        webView.setWebViewClient(new WebViewClient());
+        webView.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, String url) {
+                Uri uri = Uri.parse(url);
+                String path = uri.getPath() == null ? "" : uri.getPath().toLowerCase();
+                boolean releaseDownload = path.endsWith(".apk")
+                        || (uri.getHost() != null && uri.getHost().toLowerCase().contains("github.com"));
+                if (releaseDownload && ("http".equals(uri.getScheme()) || "https".equals(uri.getScheme()))) {
+                    startActivity(new Intent(Intent.ACTION_VIEW, uri));
+                    return true;
+                }
+                return false;
+            }
+        });
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
         settings.setAllowFileAccess(true);
+        settings.setAllowFileAccessFromFileURLs(true);
+        settings.setAllowUniversalAccessFromFileURLs(true);
         settings.setAllowContentAccess(false);
         settings.setBuiltInZoomControls(false);
         settings.setDisplayZoomControls(false);

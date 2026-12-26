@@ -24,6 +24,11 @@
   "bundle": {
     "active": true,
     "targets": "all",
+    "windows": {
+      "webviewInstallMode": {
+        "type": "embedBootstrapper"
+      }
+    },
     "shortDescription": "Türkçe satranç öğrenme uygulaması — bot, bulmaca, dersler ve online maç",
     "category": "Game",
     "copyright": "MIT (c) Satranc Akademi contributors",

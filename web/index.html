@@ -776,6 +776,7 @@ function rotateBoard(){ boardRotated=!boardRotated; render(); playSound('click')
 
 function onSquare(i){
   if(pendingPromotion||gameOver) return;
+  if(gameMode==='online' && (!onlineRoom||!onlineServerState||onlineServerState.waiting)) return;
   const allowed=gameMode==='local'?turn:(gameMode==='online'?onlineColor:'w'); if(turn!==allowed) return;
   if(selected!=null){ const m=legalMovesFor(board,selected,castling,enPassant).find(x=>x.to===i); if(m){ if(m.promo) showPromotion(m); else playerMove(m); return; } }
   const p=board[i];
@@ -877,7 +878,7 @@ function renderMode(){
     practice:['Orta','🎯 <b>Pratik:</b> daha dikkatli bir bota karşı öğrendiklerini uygula; açıklamalar ve ipucu açık.'],
     competitive:['Daha güçlü','🏆 <b>Rekabetçi:</b> daha güçlü bota karşı oyna. İpucu kapalı; istersen son hamleni geri alabilirsin.'],
     magnus:['👑 Şampiyon botu','👑 <b>Magnus Avcısı:</b> Gerçek bir şampiyonu yenmek garanti değildir — ama taktik bulmacaları, tuzaklar, oyun sonu dersleri ve kademeli bot maçlarıyla kendini geliştirebilirsin. İpucu kapalı, geri alma açık.'],
-    online:['Online','🌐 <b>Online:</b> arkadaşınla internetten oyna. Oda kur, kodu paylaş; arkadaşın katılsın. Tahta, saatler ve sonuç sunucuda tutulur — kimse hamle uyduramaz. Ücretsiz sunucu (Cloudflare) hiç uyumaz; günlük istek sınırı var ama satranç için fazlasıyla yeter.']
+    online:['Online','🌐 <b>Online:</b> arkadaşınla internetten oyna. Oda kur, kodu paylaş; arkadaşın katılsın. Tahta, saatler ve sonuç sunucudan gelen ortak durumla güncellenir. Bağlantı kesilirse istemci yeniden bağlanmayı ve durumu tekrar almayı dener.']
   };
   document.querySelectorAll('.mode').forEach(b=>b.classList.toggle('active',b.dataset.mode===gameMode));
   document.getElementById('modeDesc').innerHTML=meta[gameMode][1];
@@ -1533,9 +1534,21 @@ document.addEventListener('keydown',e=>{ if(!splashDismissed&&(e.key==='Enter'||
 
 // ---------- 🌐 Online maç (sunucu-otoriter) ----------
 const ONLINE_API_FALLBACK='https://satranc-online.ink-sandwich.workers.dev';
-const ONLINE_API=(location.protocol==='http:'||location.protocol==='https:')&&!location.hostname.endsWith('workers.dev')&&location.hostname!==''&&location.hostname!=='localhost'&&location.hostname!=='127.0.0.1'&&location.port===''&&!location.hostname.endsWith('.github.io')?'':((location.hostname.endsWith('.github.io')||location.protocol==='file:')?ONLINE_API_FALLBACK:'');
+const ONLINE_HOST=String(location.hostname||'').toLowerCase();
+const ONLINE_SAME_ORIGIN=/^https?:$/.test(location.protocol)&&ONLINE_HOST&&!['localhost','127.0.0.1','tauri.localhost'].includes(ONLINE_HOST)&&!ONLINE_HOST.endsWith('.localhost')&&!ONLINE_HOST.endsWith('.github.io');
+const ONLINE_API=ONLINE_SAME_ORIGIN?'':ONLINE_API_FALLBACK;
 let onlineRoom=null, onlineColor='w', onlineOpponentName='', onlineWs=null, onlineWsTimer=null, onlinePollTimer=null, onlineClockTimer=null, onlineServerState=null, onlineReconnects=0, onlineLastMoves=0, onlineAutoUpdate=true;
 try{ onlineAutoUpdate=localStorage.getItem('chessAutoUpdate')!=='off'; }catch(e){}
+function onlineEscape(value){ return String(value==null?'':value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function onlineErrorText(e){ return onlineEscape(e&&e.message?e.message:e); }
+function onlineStateMove(m){
+  if(!m||m.from==null||m.to==null) return null;
+  const from=typeof m.from==='string'?sqIdx(m.from):Number(m.from), to=typeof m.to==='string'?sqIdx(m.to):Number(m.to);
+  return Number.isInteger(from)&&Number.isInteger(to)&&from>=0&&from<64&&to>=0&&to<64?{from,to}:null;
+}
+function onlineStateBoard(value){
+  return Array.isArray(value)&&value.length===64?value.map(p=>p&&p.t&&p.c?{t:String(p.t),c:String(p.c)}:null):initialBoard();
+}
 function onlineSaveRoom(){ try{ if(onlineRoom) localStorage.setItem('chessOnlineRoom',JSON.stringify(onlineRoom)); else localStorage.removeItem('chessOnlineRoom'); }catch(e){} }
 function onlineLoadRoom(){ try{ const r=JSON.parse(localStorage.getItem('chessOnlineRoom')||'null'); if(r&&r.code&&r.token) return r; }catch(e){} return null; }
 function onlineEnterMode(){
@@ -1576,7 +1589,7 @@ async function onlineCreateRoom(){
     onlineConnectWs(); onlineStartPolling();
     setStatus('🌐 Oda kuruldu — rakip bekleniyor…'); setMessage('🎉 <b>Odan kuruldu!</b> Kod: <b>'+d.code+'</b> — bunu arkadaşına gönder. Katılınca oyun başlayacak.');
     playSound('correct');
-  }catch(e){ setMessage('❌ Oda kurulamadı: '+e.message+' (İnternet bağlantını kontrol et.)'); playSound('illegal'); }
+  }catch(e){ setMessage('❌ Oda kurulamadı: '+onlineErrorText(e)+' (İnternet bağlantını kontrol et.)'); playSound('illegal'); }
 }
 async function onlineJoinRoom(){
   const code=(document.getElementById('onlineCode').value||'').trim().toUpperCase();
@@ -1591,7 +1604,7 @@ async function onlineJoinRoom(){
     onlineConnectWs(); onlineStartPolling();
     setStatus('🌐 Odaya katıldın — Sen Siyah\'sın!'); setMessage('✅ <b>Odaya katıldın!</b> Sen <b>Siyah</b>\'sın, tahta senin açından döndürüldü. Rakip ilk hamleyi yapacak, bekle.');
     playSound('correct');
-  }catch(e){ setMessage('❌ Katılınamadı: '+e.message); playSound('illegal'); }
+  }catch(e){ setMessage('❌ Katılınamadı: '+onlineErrorText(e)); playSound('illegal'); }
 }
 function onlineCopyCode(){
   const code=onlineRoom?onlineRoom.code:document.getElementById('onlineMyCode').textContent;
@@ -1605,11 +1618,12 @@ function onlineWsUrl(){
 }
 function onlineConnectWs(){
   if(!onlineRoom) return;
+  if(onlineWs&&[WebSocket.OPEN,WebSocket.CONNECTING].includes(onlineWs.readyState)) return;
   try{ if(onlineWs) onlineWs.close(); }catch(e){}
   try{
     const ws=new WebSocket(onlineWsUrl()); onlineWs=ws;
     ws.onopen=()=>{ onlineReconnects=0; };
-    ws.onmessage=(ev)=>{ try{ const m=JSON.parse(ev.data); if(m.type==='state') applyServerState(m.state); else if(m.type==='error') setMessage('⚠️ '+m.error); }catch(e){} };
+    ws.onmessage=(ev)=>{ try{ const m=JSON.parse(ev.data); if(m.type==='state') applyServerState(m.state); else if(m.type==='error') setMessage('⚠️ '+onlineErrorText(m.error)); }catch(e){} };
     ws.onclose=()=>{ if(onlineWs===ws) onlineWs=null; if(gameMode==='online'&&onlineRoom){ onlineReconnects++; const wait=Math.min(1000*Math.pow(2,Math.min(onlineReconnects,4)),15000); onlineWsTimer=setTimeout(onlineConnectWs,wait); } };
     ws.onerror=()=>{ try{ ws.close(); }catch(e){} };
   }catch(e){}
@@ -1619,8 +1633,15 @@ function onlineStartPolling(){
   onlinePollTimer=setInterval(async()=>{
     if(gameMode!=='online'||!onlineRoom) return;
     if(onlineWs&&onlineWs.readyState===1) return;
-    try{ const r=await fetch(ONLINE_API+'/api/rooms/'+onlineRoom.code+'/state?token='+encodeURIComponent(onlineRoom.token)); if(r.ok) applyServerState(await r.json()); }catch(e){}
+    onlineRefreshState();
   },3000);
+}
+async function onlineRefreshState(){
+  if(gameMode!=='online'||!onlineRoom) return;
+  try{
+    const r=await fetch(ONLINE_API+'/api/rooms/'+encodeURIComponent(onlineRoom.code)+'/state?token='+encodeURIComponent(onlineRoom.token),{cache:'no-store'});
+    if(r.ok) applyServerState(await r.json());
+  }catch(e){}
 }
 function onlineStopTimers(){
   clearTimeout(onlineWsTimer); onlineWsTimer=null;
@@ -1639,7 +1660,7 @@ async function onlinePost(action,extra){
     const d=await r.json().catch(()=>({}));
     if(!r.ok) throw new Error(d.error||'İşlem başarısız');
     applyServerState(d);
-  }catch(e){ setMessage('⚠️ '+e.message); }
+  }catch(e){ setMessage('⚠️ '+onlineErrorText(e)); }
 }
 function onlineSendMove(m){
   if(!onlineRoom){ setMessage('Önce oda kur ya da katıl!'); return; }
@@ -1663,10 +1684,13 @@ function onlineLeave(silent){
 function fmtClock(ms){ ms=Math.max(0,ms||0); const s=Math.ceil(ms/1000); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); }
 function updateOnlineClocks(){
   const st=onlineServerState; if(!st) return;
-  const now=Date.now(); let cw=st.clocks.w, cb=st.clocks.b;
-  if(st.status==='active'&&st.now){ const el=now-st.now; if(st.turn==='w') cw-=el; else cb-=el; }
-  const oppColor=onlineColor==='w'?'b':'w';
   const top=document.getElementById('topClock'), bot=document.getElementById('bottomClock');
+  if(st.waiting||!st.clocks){ if(top) top.style.display='none'; if(bot) bot.style.display='none'; return; }
+  if(top) top.style.display=''; if(bot) bot.style.display='';
+  const now=Date.now(); let cw=Number(st.clocks.w)||0, cb=Number(st.clocks.b)||0;
+  const serverNow=Number(st.now)||0;
+  if(st.status==='active'&&serverNow){ const el=Math.max(0,now-serverNow); if(st.turn==='w') cw-=el; else cb-=el; }
+  const oppColor=onlineColor==='w'?'b':'w';
   if(top) top.textContent=fmtClock(oppColor==='w'?cw:cb);
   if(bot) bot.textContent=fmtClock(onlineColor==='w'?cw:cb);
 }
@@ -1676,15 +1700,15 @@ function applyServerState(st){
   onlineServerState=st;
   if(st.myColor) onlineColor=st.myColor;
   if(st.playerNames){ const opp=onlineColor==='w'?'b':'w'; onlineOpponentName=st.playerNames[opp]||''; }
-  board=st.board.map(p=>p?{...p}:null); turn=st.turn; castling={...st.castling}; enPassant=st.enPassant;
+  board=onlineStateBoard(st.board); turn=st.turn==='b'?'b':'w'; castling={...(st.castling||{})}; enPassant=st.enPassant==null?null:Number(st.enPassant);
   moveLog=[...(st.moveLog||[])]; captured={w:[...(st.captured?.w||[])],b:[...(st.captured?.b||[])]};
-  lastMove=st.lastMove?{...st.lastMove}:null; halfMoves=st.halfMoves||0;
+  lastMove=onlineStateMove(st.lastMove); halfMoves=Number(st.halfMoves)||0;
   positionKeys=Array.isArray(st.positionKeys)?[...st.positionKeys]:[];
   selected=null; historySnapshots=[]; gameOver=st.status==='finished';
   boardRotated=onlineColor==='b';
   // Ses: yeni hamle geldiyse (kendi hamlemiz de dahil, yumuşak ton)
   if(moveLog.length>prevMoves){
-    const lastMv=st.lastMove;
+    const lastMv=lastMove;
     const iMadeIt=lastMv&&turn!==onlineColor;
     if(lastMv){ const capSq=board[lastMv.to]; if(capSq&&moveLog[moveLog.length-1]&&moveLog[moveLog.length-1].includes('x')) playSound('capture'); else playSound(iMadeIt?'move':'select'); if(st.inCheck&&st.turn===onlineColor) setTimeout(()=>playSound('check'),180); }
   }
@@ -1695,7 +1719,7 @@ function applyServerState(st){
   if(st.waiting){ if(wait) wait.textContent='Rakip bekleniyor… kodu arkadaşına gönder!'; if(actions) actions.style.display='none'; }
   else if(actions){ actions.style.display='flex'; }
   const oppOn=document.getElementById('onlineInfo');
-  if(oppOn&&!st.waiting){ const names=st.playerNames||{}; oppOn.innerHTML='🏁 <b>'+(names.w||'Beyaz')+'</b> vs <b>'+(names.b||'Siyah')+'</b> · Sen '+(onlineColor==='w'?'Beyaz ♔':'Siyah ♚')+(st.opponentConnected===false?' · ⚠️ Rakip şu an çevrimdışı (2 dk içinde dönmezse hükmen kazanırsın)':''); }
+  if(oppOn&&!st.waiting){ const names=st.playerNames||{}; oppOn.innerHTML='🏁 <b>'+onlineEscape(names.w||'Beyaz')+'</b> vs <b>'+onlineEscape(names.b||'Siyah')+'</b> · Sen '+(onlineColor==='w'?'Beyaz ♔':'Siyah ♚')+(st.opponentConnected===false?' · ⚠️ Rakip şu an çevrimdışı; bağlantı geri gelirse oyun sürdürülebilir.':''); }
   const resignBtn=document.getElementById('onlineResignBtn'), drawBtnO=document.getElementById('onlineDrawBtn'), accBtn=document.getElementById('onlineAcceptDrawBtn'), decBtn=document.getElementById('onlineDeclineDrawBtn'), remBtn=document.getElementById('onlineRematchBtn');
   const finished=st.status==='finished';
   if(resignBtn) resignBtn.style.display=finished||st.waiting?'none':'';
@@ -1724,10 +1748,13 @@ function applyServerState(st){
   if(!finished) onlineClockTimer=setInterval(updateOnlineClocks,250); else updateOnlineClocks();
 }
 setInterval(()=>{ if(onlineWs&&onlineWs.readyState===1&&gameMode==='online') onlineSendWs({type:'ping'}); },20000);
+if(document.addEventListener) document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&gameMode==='online'&&onlineRoom){ onlineRefreshState(); onlineConnectWs(); } });
+if(window.addEventListener) window.addEventListener('pageshow',()=>{ if(gameMode==='online'&&onlineRoom){ onlineRefreshState(); onlineConnectWs(); } });
 
 // ---------- 🔄 Otomatik güncelleme denetimi ----------
 const APP_VERSION='1.1.0';
 const UPDATE_REPO='satrancakademi2027/satranc-akademi';
+const UPDATE_PLATFORM=(()=>{ const ua=(typeof navigator!=='undefined'&&navigator.userAgent)||''; return /Windows/i.test(ua)?'windows':(/Android/i.test(ua)?'android':'other'); })();
 function renderUpdateSetting(){
   const row=document.getElementById('updateRow'); if(!row) return;
   row.innerHTML='🔄 Otomatik güncelleme denetimi: <b>'+(onlineAutoUpdate?'Açık':'Kapalı')+'</b> <button type="button" class="sound-btn" onclick="toggleAutoUpdate()">'+(onlineAutoUpdate?'Kapat':'Aç')+'</button> <button type="button" class="sound-btn" onclick="checkForUpdate(true)">Şimdi denetle</button> <span id="updateInfo" style="color:var(--muted)"></span>';
@@ -1747,10 +1774,16 @@ async function checkForUpdate(manual){
     const d=await r.json();
     const latest=(d.tag_name||'').replace(/^v/,'');
     if(latest&&compareVersions(latest,APP_VERSION)>0){
-      const apk=(d.assets||[]).find(a=>/\.apk$/i.test(a.name));
-      const url=apk?apk.browser_download_url:(d.html_url||'');
+      const assets=Array.isArray(d.assets)?d.assets:[];
+      const wanted=UPDATE_PLATFORM==='android'?assets.find(a=>/\.apk$/i.test(a.name)):UPDATE_PLATFORM==='windows'?assets.find(a=>/\.(msi|exe|zip)$/i.test(a.name)):null;
+      const url=wanted&&/^https:\/\//i.test(wanted.browser_download_url||'')?wanted.browser_download_url:(/^https:\/\//i.test(d.html_url||'')?d.html_url:'');
       if(info) info.innerHTML='🆕 Yeni sürüm <b>v'+latest+'</b> çıktı!';
-      setMessage('🆕 <b>Yeni sürüm var: v'+latest+'!</b> İndirmek için: <a href="'+url+'" target="_blank" rel="noopener">buraya dokun</a> (telefonda APK dosyası iner, kurulumu onaylaman gerekir).');
+      setMessage('🆕 <b>Yeni sürüm var: v'+onlineEscape(latest)+'!</b> ');
+      const msg=document.getElementById('message');
+      if(url){ const a=document.createElement('a'); a.href=url; a.target='_blank'; a.rel='noopener noreferrer'; a.textContent='İndirme sayfasını aç'; msg.appendChild(a); }
+      if(UPDATE_PLATFORM==='android'&&wanted) msg.appendChild(document.createTextNode(' (Android APK)'));
+      else if(UPDATE_PLATFORM==='windows'&&wanted) msg.appendChild(document.createTextNode(' (Windows paketi)'));
+      else msg.appendChild(document.createTextNode(' (platformuna uygun dosya için release sayfası)'));
       playSound('correct');
     } else {
       if(info) info.textContent='✓ Güncelsin (v'+APP_VERSION+')';
@@ -1765,6 +1798,8 @@ showCompleteLessons();
 renderSoundBtn();
 renderProgram();
 renderAdvancedLessons();
+renderUpdateSetting();
+if(onlineAutoUpdate) setTimeout(()=>checkForUpdate(false),2500);
 </script>
 </body>
 </html>
