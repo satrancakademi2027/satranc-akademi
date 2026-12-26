@@ -1,8 +1,8 @@
 [package]
 name = "satranc-akademi"
-version = "1.1.0"
-description = "Türkçe satranç öğrenme uygulaması — Ali'nin Tahtası (Tauri)"
-authors = ["Ali"]
+version = "1.1.1"
+description = "Türkçe satranç öğrenme uygulaması (Tauri)"
+authors = []
 edition = "2021"
 
 [lib]

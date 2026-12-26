@@ -1,4 +1,4 @@
-# ♞ Satranç Akademi — Ali'nin Tahtası
+# ♞ Satranç Akademi
 
 Türkçe, yeni başlayanlar için satranç öğrenme uygulaması. Telefonda, bilgisayarda ve tarayıcıda çalışır.
 

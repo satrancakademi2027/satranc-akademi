@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Satranç Öğren — Ali'nin Tahtası</title>
+<title>Satranç Öğren</title>
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   :root{--bg:#1f1d1a;--card:#2b2723;--card2:#35302a;--text:#f5efe6;--muted:#b8ab9a;--accent:#81b64c;--accent2:#a3d97a;--gold:#f0c040;--light:#f0d9b5;--dark:#b58863;--red:#e05a4e}
@@ -195,7 +195,7 @@
 <div id="splash" role="button" tabindex="0" aria-label="Açılış ekranını geç" onclick="dismissSplash()">
   <div class="splash-knight" aria-hidden="true">♞</div>
   <div class="splash-title">SATRANÇ ÖĞREN</div>
-  <p class="splash-sub">Ali’nin Tahtası · Bota karşı öğren, pratik yap, ustalaş</p>
+  <p class="splash-sub">Bota karşı öğren, pratik yap, ustalaş</p>
   <div class="splash-bar" aria-hidden="true"><div class="splash-fill"></div></div>
   <div class="splash-skip">Geçmek için dokun…</div>
 </div>
@@ -263,7 +263,7 @@
     <b>🌐 Online maç</b>
     <div id="onlineInfo" style="color:var(--muted);font-size:13px;margin:6px 0">Oda kur ya da arkadaşının oda koduyla katıl.</div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-      <input id="onlineName" type="text" maxlength="24" placeholder="Adın (örn. Ali)" style="padding:8px;border-radius:8px;max-width:160px">
+      <input id="onlineName" type="text" maxlength="24" placeholder="Adın" style="padding:8px;border-radius:8px;max-width:160px">
       <button type="button" class="action" id="onlineCreateBtn" onclick="onlineCreateRoom()">🎲 Oda kur</button>
       <input id="onlineCode" type="text" maxlength="6" placeholder="ODA KODU" style="padding:8px;border-radius:8px;max-width:130px;text-transform:uppercase">
       <button type="button" class="action secondary" id="onlineJoinBtn" onclick="onlineJoinRoom()">🔗 Katıl</button>
@@ -324,7 +324,7 @@
 <div id="promotionModal" class="promo-modal hidden" role="dialog" aria-modal="true" aria-label="Piyon terfisi">
   <div class="promo-panel"><h2>Piyonun terfi etti!</h2><p>Hangi taşa dönüşsün?</p><div class="promo-buttons" id="promotionButtons"></div></div>
 </div>
-<footer>♞ Satranç Öğren — Ali’nin Tahtası<br>Şahını koru, rakibin şahını mat et!<br>Telefonunda ana ekrana ekleyip uygulama gibi kullanabilirsin.</footer>
+<footer>♞ Satranç Öğren<br>Şahını koru, rakibin şahını mat et!<br>Telefonunda ana ekrana ekleyip uygulama gibi kullanabilirsin.</footer>
 
 <script>
 // ---------- Sabitler ----------
@@ -1826,7 +1826,7 @@ if(document.addEventListener) document.addEventListener('visibilitychange',()=>{
 if(window.addEventListener) window.addEventListener('pageshow',()=>{ if(gameMode==='online'&&onlineRoom){ onlineRefreshState(); onlineConnectWs(); } });
 
 // ---------- 🔄 Otomatik güncelleme denetimi ----------
-const APP_VERSION='1.1.0';
+const APP_VERSION='1.1.1';
 const UPDATE_REPO='satrancakademi2027/satranc-akademi';
 const UPDATE_PLATFORM=(()=>{ const ua=(typeof navigator!=='undefined'&&navigator.userAgent)||''; return /Windows/i.test(ua)?'windows':(/Android/i.test(ua)?'android':'other'); })();
 function renderUpdateSetting(){
