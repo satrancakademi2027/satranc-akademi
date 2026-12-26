@@ -21,6 +21,29 @@ test('second player starts match and clocks begin at join time', () => {
   assert.equal(s.clocks.w, M.CLOCK_MS - 1000);
 });
 
+test('timeout evaluates the opponent material, not the expired player material', () => {
+  const s = M.createMatch(engine, 'w-token', 'b-token', 0);
+  s.board = Array(64).fill(null);
+  s.board[60] = { t: 'k', c: 'w' }; s.board[4] = { t: 'k', c: 'b' };
+  s.board[0] = { t: 'r', c: 'b' }; s.turn = 'w'; s.clocks.w = 1;
+  M.tickClocks(engine, s, 2);
+  assert.equal(s.status, 'finished');
+  assert.equal(s.result.winner, 'b');
+});
+
+test('disconnect timestamps never forfeit an active match', () => {
+  const s = M.createMatch(engine, 'w-token', 'b-token', 0);
+  M.checkDisconnectForfeit(s, M.DISCONNECT_FORFEIT_MS * 10);
+  assert.equal(s.status, 'active');
+});
+
+test('same player cannot submit a rematch request twice', () => {
+  const s = M.createMatch(engine, 'w-token', 'b-token', 0);
+  s.status = 'finished';
+  assert.equal(M.requestRematch(engine, s, 'w-token').ok, true);
+  assert.equal(M.requestRematch(engine, s, 'w-token').ok, false);
+});
+
 test('server rejects wrong turn, malformed square, and illegal move', () => {
   const s = M.createMatch(engine, 'w-token', 'b-token', 0);
   assert.equal(M.applyMove(engine, s, 'b-token', 'e7', 'e6', null, 1).ok, false);

@@ -105,14 +105,12 @@ public final class MainActivity extends Activity {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, String url) {
                 Uri uri = Uri.parse(url);
-                String path = uri.getPath() == null ? "" : uri.getPath().toLowerCase();
-                boolean releaseDownload = path.endsWith(".apk")
-                        || (uri.getHost() != null && uri.getHost().toLowerCase().contains("github.com"));
-                if (releaseDownload && ("http".equals(uri.getScheme()) || "https".equals(uri.getScheme()))) {
+                if ("http".equals(uri.getScheme()) || "https".equals(uri.getScheme())) {
                     startActivity(new Intent(Intent.ACTION_VIEW, uri));
                     return true;
                 }
-                return false;
+                // Yalnızca paket içindeki başlangıç sayfasına izin ver.
+                return !"file:///android_asset/index.html".equals(url);
             }
         });
         WebSettings settings = webView.getSettings();

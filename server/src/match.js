@@ -45,13 +45,15 @@ export function tickClocks(engine,s,now) {
   if(s.status!=='active')return s;
   const elapsed=Math.max(0,now-s.lastTickAt); s.lastTickAt=now; s.clocks[s.turn]-=elapsed;
   if(s.clocks[s.turn]<=0){s.clocks[s.turn]=0;const opp=s.turn==='w'?'b':'w';
-    if(insufficientMaterial(engine,{...s,board:s.board.map(p=>p&&p.c===opp?null:p)}))finish(s,'draw','Süre doldu ama rakibin mat edecek taşı yoktu.');
+    // On timeout, only the opponent's remaining material determines whether
+    // checkmate is possible. The expired player's pieces must be removed.
+    if(insufficientMaterial(engine,{...s,board:s.board.map(p=>p&&p.c===s.turn?null:p)}))finish(s,'draw','Süre doldu ama rakibin mat edecek taşı yoktu.');
     else finish(s,opp,`${opp==='w'?'Beyaz':'Siyah'}, rakibin süresi dolduğu için kazandı.`);
   } return s;
 }
 export function checkDisconnectForfeit(s,now) {
-  if(s.status!=='active')return s;
-  for(const c of ['w','b']) if(s.connected[c]!=null && now-s.connected[c]>DISCONNECT_FORFEIT_MS){const opp=c==='w'?'b':'w';finish(s,opp,`${opp==='w'?'Beyaz':'Siyah'} kazandı — rakibi uzun süre çevrimdışı kaldı.`);break;}
+  // Connection timestamps are presence telemetry only. A stale WebSocket or
+  // a temporarily missing browser ping must never decide a chess game.
   return s;
 }
 export function notationOf(engine,s,m){const piece=s.board[m.from], cap=!!s.board[m.to]||m.ep;if(m.castle)return m.castle==='K'?'O-O (kısa rok)':'O-O-O (uzun rok)';let out=piece.t==='p'?(cap?engine.FILES[engine.col(m.from)]:''):engine.PIECES[piece.t].letter;if(cap)out+='x';out+=engine.sqName(m.to);if(m.promo)out+='='+engine.PIECES[m.promo].letter;return out;}
@@ -71,6 +73,6 @@ export function applyMove(engine,s,token,fromSq,toSq,promo,now=Date.now()) {
 export function resign(engine,s,token,now=Date.now()){tickClocks(engine,s,now);if(s.status!=='active')return{ok:false,error:'Oyun bitti.'};const c=playerColor(s,token);if(!c)return{ok:false,error:'Bu oyunun oyuncusu değilsin.'};finish(s,c==='w'?'b':'w','Rakip terk etti.');return{ok:true};}
 export function offerDraw(engine,s,token,now=Date.now()){tickClocks(engine,s,now);if(s.status!=='active')return{ok:false,error:'Oyun bitti.'};const c=playerColor(s,token);if(!c)return{ok:false,error:'Bu oyunun oyuncusu değilsin.'};if(s.turn!==c)return{ok:false,error:'Beraberlik yalnızca kendi sıranda teklif edilebilir.'};s.drawOfferBy=c;return{ok:true};}
 export function respondDraw(engine,s,token,accept,now=Date.now()){tickClocks(engine,s,now);if(s.status!=='active')return{ok:false,error:'Oyun bitti.'};const c=playerColor(s,token);if(!c||s.drawOfferBy!==(c==='w'?'b':'w'))return{ok:false,error:'Bekleyen bir teklif yok.'};if(accept)finish(s,'draw','Beraberlik kabul edildi.');else s.drawOfferBy=null;return{ok:true};}
-export function requestRematch(engine,s,token){if(s.status!=='finished')return{ok:false,error:'Oyun bitmedi.'};const c=playerColor(s,token);if(!c)return{ok:false,error:'Bu oyunun oyuncusu değilsin.'};s.rematchRequestedBy=c;return{ok:true};}
+export function requestRematch(engine,s,token){if(s.status!=='finished')return{ok:false,error:'Oyun bitmedi.'};const c=playerColor(s,token);if(!c)return{ok:false,error:'Bu oyunun oyuncusu değilsin.'};if(s.rematchRequestedBy===c)return{ok:false,error:'Rematch zaten istendi.'};s.rematchRequestedBy=c;return{ok:true};}
 export function claimDraw(engine,s,token,now=Date.now()){tickClocks(engine,s,now);if(s.status!=='active')return{ok:false,error:'Oyun bitti.'};const c=playerColor(s,token);if(!c)return{ok:false,error:'Bu oyunun oyuncusu değilsin.'};const key=s.positionKeys.at(-1), reps=key?s.positionKeys.filter(k=>k===key).length:0;if(s.halfMoves>=100||reps>=3){finish(s,'draw',s.halfMoves>=100?'50 hamle kuralı — beraberlik talep edildi.':'Aynı konum üç kez tekrarlandı — beraberlik talep edildi.');return{ok:true};}return{ok:false,error:'Beraberlik için koşullar oluşmadı (üç tekrar veya 50 hamle gerekli).'};}
 export function publicState(engine,s,token,now=Date.now()){const myColor=playerColor(s,token);return{id:s.id,status:s.status,result:s.result,board:s.board,turn:s.turn,castling:s.castling,enPassant:s.enPassant,lastMove:s.lastMove,moveLog:s.moveLog,captured:s.captured,clocks:{...s.clocks},now,drawOfferBy:s.drawOfferBy,rematchRequestedBy:s.rematchRequestedBy,myColor,players:{w:'Beyaz',b:'Siyah'},movesPlayed:s.movesPlayed,halfMoves:s.halfMoves,inCheck:s.status==='active'&&engine.inCheck(s.board,s.turn)};}

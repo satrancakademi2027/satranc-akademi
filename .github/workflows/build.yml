@@ -80,7 +80,7 @@ jobs:
           cp web/index.html $WORK/assets/index.html
           cat > $WORK/AndroidManifest.xml <<'XML'
           <?xml version="1.0" encoding="utf-8"?>
-          <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.satranc.ogrenme">
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.satranc.ogrenme" android:versionCode="2" android:versionName="1.1.0">
             <uses-permission android:name="android.permission.INTERNET" />
             <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
             <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="35" />
@@ -97,14 +97,23 @@ jobs:
           XML
           cat > $WORK/src/com/satranc/ogrenme/MainActivity.java <<'JAVA'
           package com.satranc.ogrenme;
-          import android.app.Activity; import android.os.Bundle; import android.view.Window;
+          import android.app.Activity; import android.content.Intent; import android.net.Uri; import android.os.Bundle; import android.view.Window;
           import android.webkit.WebSettings; import android.webkit.WebView; import android.webkit.WebViewClient;
           public final class MainActivity extends Activity {
             private WebView webView;
             protected void onCreate(Bundle savedInstanceState){ super.onCreate(savedInstanceState);
               requestWindowFeature(Window.FEATURE_NO_TITLE); webView=new WebView(this);
-              webView.setWebViewClient(new WebViewClient()); WebSettings s=webView.getSettings();
+              webView.setWebViewClient(new WebViewClient() {
+                public boolean shouldOverrideUrlLoading(WebView view, String url) {
+                  Uri uri=Uri.parse(url);
+                  if("http".equals(uri.getScheme()) || "https".equals(uri.getScheme())) {
+                    startActivity(new Intent(Intent.ACTION_VIEW,uri)); return true;
+                  }
+                  return !"file:///android_asset/index.html".equals(url);
+                }
+              }); WebSettings s=webView.getSettings();
               s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setAllowFileAccess(true); s.setAllowContentAccess(false);
+              s.setAllowFileAccessFromFileURLs(true); s.setAllowUniversalAccessFromFileURLs(true);
               s.setBuiltInZoomControls(false); s.setDisplayZoomControls(false);
               setContentView(webView); webView.loadUrl("file:///android_asset/index.html"); }
             public void onBackPressed(){ if(webView!=null&&webView.canGoBack()) webView.goBack(); else super.onBackPressed(); }

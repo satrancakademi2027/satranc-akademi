@@ -19,10 +19,10 @@ Türkçe, yeni başlayanlar için satranç öğrenme uygulaması. Telefonda, bil
 
 | Platform | Nasıl |
 |---|---|
-| Web | https://satranc-online.ink-sandwich.workers.dev — bağlantısı olan herkes açabilir (site + online sunucusu aynı adreste) |
+| Web | https://satranc-online.stellar-persimmon-29f.workers.dev — bağlantısı olan herkes açabilir (site + online sunucusu aynı adreste) |
 | Windows (.exe) | Releases bölümünden Tauri `.exe`/kurulum (hafif, ~birkaç MB) ya da Electron portable `.exe` (daha büyük) |
 | Linux | Releases bölümünden AppImage |
-| Android | Releases bölümünden `satranc-akademi.apk` (mevcut kurulumun üzerine kurulabilecek şekilde imzalıdır; bilinmeyen kaynaklara izin vermen gerekebilir) |
+| Android | Releases bölümünden `satranc-akademi.apk`. Önceki yerel APK ile aynı imzalıdır; GitHub'daki v1.0.0 APK'sı farklı imzalı olduğundan onun üzerine kurulamaz. Yeniden kurmak uygulamanın yerel verilerini siler. |
 | iOS | Kaynak `ios/` klasöründe; Mac + Xcode ile derlenir (bkz. `ios/README.md`). Bu repoda imzalı iOS paketi yoktur çünkü iOS derlemesi Apple imzası ister. |
 
 ## Geliştirme
@@ -36,7 +36,7 @@ npm run build:win  # Windows .exe
 npm run build:linux
 ```
 
-Etiket (`v*`) iterseniz GitHub Actions Windows/Linux/Android sürümlerini derleyip Release'e ekler.
+Etiket (`v*`) iterseniz GitHub Actions Windows/Linux sürümlerini derleyip Release'e ekler. Android'in CI üzerinden aynı imzayla yayınlanması için imza anahtarının repository gizli bilgileri olarak yapılandırılması gerekir; aksi hâlde APK imzalı olarak yerelde derlenip eklenmelidir.
 
 Android APK'yı yerelde derlemek için: `android/build-apk.sh` (Android SDK gerekir).
 
@@ -45,12 +45,12 @@ Android APK'yı yerelde derlemek için: `android/build-apk.sh` (Android SDK gere
 MIT — bkz. `LICENSE`. Katkı ve öneri PR'ları hoş geldiniz.
 
 ## Online sunucu (ücretsiz plan, uyumaz ama kota sınırlıdır)
-Online mod, Cloudflare Workers + Durable Objects (oda başına bir obje, SQLite depolama) üzerinde çalışır: `server/` klasörüne bak. Workers ücretsiz planda **uyumaz** (her istekte anında açılır), bu yüzden maç sırasında bekleme yoktur. Dürüst sınır: hiçbir ücretsiz servis "sınırsız uptime" garantisi vermez; Cloudflare ücretsiz planında günde 100.000 istek ve sınırlı çalışma süresi (13.000 GB-s/gün) vardır — normal satranç maçları için fazlasıyla yeter, ama günlük kota dolarsa o gün yeni maç açılamaz. Uyuyan ücretsiz servisler (örn. 15 dk hareketsizlikte uyuyanlar) bilinçli olarak seçilmedi.
+Online mod, Cloudflare Workers + Durable Objects (oda başına bir obje, SQLite depolama) üzerinde çalışır: `server/` klasörüne bak. Ücretsiz plan, hareketsizlik nedeniyle belirli bir süre sonra kapanan bir sunucu gerektirmez. Sınırsız çalışma süresi garanti edilmez: ücretsiz plandaki işlem ve depolama kotaları aşılırsa işlemler başarısız olabilir. Ayrıntılar: https://developers.cloudflare.com/durable-objects/platform/pricing/ . Geçici dağıtım, hesap sahibi tarafından sahiplenilene kadar geçicidir.
 Sunucuyu kendin dağıtmak istersen:
 ```bash
 cd server && npx wrangler@4.102.0 deploy
 ```
 ## Anticheat (hafif, sunucu tarafı)
-Her hamle sunucuda yasal-hamle motoruyla doğrulanır; sıra dışı desenler (çok hızlı hamleler, hızlı ard arda hamleler) sunucu kaydında işaretlenir. Bu bir uyarı sistemidir, otomatik yasaklama yoktur — istemci tarafında çalışan bir hilenin tamamen engellenmesi mümkün değildir, ama tahta/saat/sonuç sunucuda olduğu için hileyle uydurma hamle veya sahte sonuç üretilemez.
+Her hamle ve oyun sonucu sunucuda doğrulanır. Çok hızlı hamleler için basit, özel bir sayaç vardır; bu, motor karşılaştırması veya güvenilir bir hile tespit sistemi değildir. Otomatik yasaklama yoktur ve dışarıdan satranç motoru yardımı tamamen engellenemez.
 ## Tauri (PC)
 `src-tauri/` içinde Tauri v2 iskeleti var; Windows sürümü GitHub Actions ile derlenir (Rust + MSVC gerekir, bkz. https://v2.tauri.app/start/prerequisites/). Electron sürümü de duruyor (`npm run build:win`).
