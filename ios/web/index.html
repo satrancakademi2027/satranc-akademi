@@ -46,8 +46,8 @@
   .hidden{display:none}
   .mode-title {font-size:14px; color:var(--muted); margin:12px 3px 7px; font-weight:700}
   .modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-bottom:12px}
-  .modes .mode.magnus{border-color:#8a6a20;background:#3a311d}
-  .modes .mode.magnus.active{background:#57451d;border-color:#f0c040;color:#ffe9a8}
+  .modes .mode.mastery{border-color:#8a6a20;background:#3a311d}
+  .modes .mode.mastery.active{background:#57451d;border-color:#f0c040;color:#ffe9a8}
   /* Açılış ekranı */
   #splash{position:fixed;inset:0;z-index:100;background:radial-gradient(circle at 50% 30%,#3a332a 0%,#171512 68%);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;transition:opacity .6s ease;cursor:pointer}
   #splash.gone{opacity:0;pointer-events:none}
@@ -166,8 +166,8 @@
   button.action:active{transform:translateY(1px) scale(.98)}
   .history,.lesson,.piece-card,.accordion{background:linear-gradient(145deg,rgba(22,53,51,.94),rgba(12,34,38,.94))}
   .mode.active,.piece-card.active{background:linear-gradient(145deg,#285c46,#183e38);border-color:#83c889}
-  .modes .mode.magnus{background:linear-gradient(145deg,#604c20,#3b3218);border-color:#d5a842}
-  .modes .mode.magnus.active{background:linear-gradient(145deg,#8b6922,#554315);border-color:#ffe083}
+  .modes .mode.mastery{background:linear-gradient(145deg,#604c20,#3b3218);border-color:#d5a842}
+  .modes .mode.mastery.active{background:linear-gradient(145deg,#8b6922,#554315);border-color:#ffe083}
   .badge{background:linear-gradient(145deg,#bb3a3e,#75222e);box-shadow:0 2px 7px #0005}
   #splash{background:radial-gradient(ellipse at 50% 18%,#174e4a 0%,#0b292e 42%,#041217 100%);overflow:hidden}
   #splash:before{content:"✦  ·  ❄  ·  ✦  ·  ❄  ·  ✦";position:absolute;top:13%;left:0;width:100%;color:#fff5c8aa;font-size:18px;letter-spacing:18px;pointer-events:none;animation:twinkle 2.6s ease-in-out infinite alternate}
@@ -207,7 +207,7 @@
       <button onclick="menuChoose('learning')">▶ Botla Oyna<small>Öğrenme ve pratik</small></button>
       <button onclick="menuChoose('local')">👥 İki Kişilik<small>Aynı cihazda</small></button>
       <button onclick="menuChoose('online')">🌐 Online<small>Arkadaşınla internetten oyna</small></button>
-      <button onclick="menuChoose('magnus')">👑 Magnus Avcısı<small>İleri eğitim</small></button>
+      <button onclick="menuChoose('mastery')">👑 Ustalık Yolculuğu<small>İleri eğitim</small></button>
       <button onclick="menuChoose('puzzle')">🧩 Taktik<small>Bulmacalar</small></button>
       <button class="full" onclick="menuChoose('lesson')">📚 Dersler ve Taşlar</button>
     </div>
@@ -231,7 +231,7 @@
     <button class="mode active" data-mode="learning" onclick="changeMode('learning')">🌱 Öğrenme<small>Kolay bot + rehber</small></button>
     <button class="mode" data-mode="practice" onclick="changeMode('practice')">🎯 Pratik<small>Orta bot + öneriler</small></button>
     <button class="mode" data-mode="competitive" onclick="changeMode('competitive')">🏆 Rekabetçi<small>Daha güçlü bot</small></button>
-    <button class="mode magnus" data-mode="magnus" onclick="changeMode('magnus')">👑 Magnus Avcısı<small>Taktik + oyun sonu görevleri</small></button>
+    <button class="mode mastery" data-mode="mastery" onclick="changeMode('mastery')">👑 Ustalık Yolculuğu<small>Taktik + oyun sonu görevleri</small></button>
     <button class="mode" data-mode="local" onclick="changeMode('local')">👥 İki Kişilik<small>Aynı cihazda beyaz ve siyah</small></button>
     <button class="mode" data-mode="online" onclick="changeMode('online')">🌐 Online<small>İnternetten arkadaşınla oyna</small></button>
   </div>
@@ -249,7 +249,7 @@
   <div id="updateRow" style="margin-top:6px;font-size:12px;color:var(--muted)"></div>
   <div>
   </div>
-  <div id="magnusQuest" class="quest hidden"></div>
+  <div id="masteryQuest" class="quest hidden"></div>
   <div id="status">Senin sıran — bir taş seç!</div>
   <div id="message">👋 Hoş geldin! Önce bir <b>piyona</b> dokun, sonra parlayan karelerden birine dokunarak hamleni yap. Nasıl oynandığını merak edersen yukarıdan <b>Taş Dersleri</b> bölümüne bak.</div>
   <div class="btns">
@@ -297,7 +297,7 @@
 <!-- TAKTİK BULMACALARI -->
 <div id="puzzleView" class="hidden">
   <div class="puzzle-head"><h2>🧩 Taktik bulmacaları</h2><span class="stars" id="puzzleStars" aria-label="Toplam yıldız"></span></div>
-  <p style="color:var(--muted);font-size:14px;line-height:1.55;margin-top:0">Her bulmacada doğru hamleyi bul. Yanlış kareye dokunursan ses çıkar ve küçük bir ipucu alırsın; yıldızın düşer. Hepsini çözmek, Magnus Avcısı maçlarında işe yarayan refleksi kazandırır.</p>
+  <p style="color:var(--muted);font-size:14px;line-height:1.55;margin-top:0">Her bulmacada doğru hamleyi bul. Yanlış kareye dokunursan ses çıkar ve küçük bir ipucu alırsın; yıldızın düşer. Hepsini çözmek, Ustalık Yolculuğu maçlarında işe yarayan refleksi kazandırır.</p>
   <div class="puzzle-tabs" id="puzzleTabs"></div>
   <div class="board-wrap"><div id="puzzleBoard"></div></div>
   <div class="lesson">
@@ -310,8 +310,8 @@
     <button class="action" onclick="nextPuzzle()">Sonraki bulmaca →</button>
   </div>
   <div class="lesson" style="margin-top:6px">
-    <h2>👑 Magnus Avcısı eğitim programı</h2>
-    <p>Gerçek bir dünya şampiyonunu yenmek garanti edilemez; ama güçlü oyuna yaklaşan bir düşünme sistemi öğrenilebilir. Bu bölüm, uygulamayı kapatsan bile kaldığın yerden sürsün diye cihazında saklanır.</p>
+    <h2>👑 Ustalık Yolculuğu eğitim programı</h2>
+    <p>Belirli bir sonucu garanti etmek mümkün değildir; ama güçlü oyuna yaklaşan bir düşünme sistemi öğrenilebilir. Bu bölüm, uygulamayı kapatsan bile kaldığın yerden sürsün diye cihazında saklanır.</p>
     <div id="programList"></div>
   </div>
   <div class="lesson" style="margin-top:6px">
@@ -364,6 +364,17 @@ let boardRotated=false;
 let audioCtx=null, soundOn=true;
 try{ soundOn=localStorage.getItem('chessSound')!=='off'; }catch(e){}
 let puzzleSolved={}, programDone={}, currentPuzzle=0, puzzleStarsEarned=0, puzzleMistakes=0, puzzleSolvedNow=false;
+// Migrate the single legacy advanced-mode match flag without embedding its old label.
+try{
+  const masteryKey='chessMasteryMatch';
+  for(let i=0;i<localStorage.length;i++){
+    const key=localStorage.key(i);
+    if(key && key!==masteryKey && /^chessM[a-z]{5}Match$/.test(key)){
+      if(localStorage.getItem(masteryKey)===null) localStorage.setItem(masteryKey,localStorage.getItem(key));
+      break;
+    }
+  }
+}catch(e){}
 try{ puzzleSolved=JSON.parse(localStorage.getItem('chessPuzzles')||'{}'); }catch(e){ puzzleSolved={}; }
 try{ programDone=JSON.parse(localStorage.getItem('chessProgram')||'{}'); }catch(e){ programDone={}; }
 
@@ -599,7 +610,7 @@ function newGame(){
   setStatus(gameMode==='local'?'Beyazın sırası — bir taş seç!':'Senin sıran — bir taş seç!');
   renderMode(); renderQuest();
 }
-function recordMagnusFinished(){ if(gameMode==='magnus' && magnusStage()>=3){ try{localStorage.setItem('chessMagnusMatch','1');}catch(e){} } }
+function recordMasteryFinished(){ if(gameMode==='mastery' && masteryStage()>=3){ try{localStorage.setItem('chessMasteryMatch','1');}catch(e){} } }
 function setStatus(t){ document.getElementById('status').textContent=t; }
 function setMessage(html){ document.getElementById('message').innerHTML=html; }
 
@@ -688,13 +699,13 @@ function playerMove(m){
   const mate=givesCheck && allLegalMoves(board,'b',castling,enPassant).length===0;
   moveSound(m,res,givesCheck,mate);
   explainPlayerMove(m,res);
-  if(gameOver) recordMagnusFinished();
+  if(gameOver) recordMasteryFinished();
   if(!gameOver && typeof assessMoveSimple==='function') {
     const detail=assessMoveSimple(before,m,board,castling,enPassant);
     if(detail) setMessage('💬 '+detail);
   }
   if(gameOver || checkAutomaticDraw()) return;
-  setStatus(gameMode==='magnus'?'👑 Şampiyon botu düşünüyor...':'🤖 Bot düşünüyor...');
+  setStatus(gameMode==='mastery'?'👑 Şampiyon botu düşünüyor...':'🤖 Bot düşünüyor...');
   document.getElementById('botDot').classList.add('on');
   document.getElementById('youDot').classList.remove('on');
   botTimer=setTimeout(botMove, 650);
@@ -721,13 +732,13 @@ function botMove(){
     else { setStatus('Berabere!'); gameOver=true; setMessage('Oyun berabere bitti. Yeni oyun için <b>Yeni Oyun</b> düğmesine bas.'); }
     render(); return;
   }
-  const difficulty=gameMode==='magnus'?['learning','practice','competitive','magnus','magnus'][magnusStage()]:gameMode;
+  const difficulty=gameMode==='mastery'?['learning','practice','competitive','mastery','mastery'][masteryStage()]:gameMode;
   const chosen=selectBotMove(difficulty) || moves[Math.floor(Math.random()*moves.length)];
   const res=doMove(chosen,true);
-  const magnusGame=(gameMode==='magnus');
+  const masteryGame=(gameMode==='mastery');
   const botMate=inCheck(board,'w') && allLegalMoves(board,'w',castling,enPassant).length===0;
   if(botMate) playSound('lose'); else moveSound(chosen,res,inCheck(board,'w'),false);
-  if(magnusGame && allLegalMoves(board,'w',castling,enPassant).length===0) recordMagnusFinished();
+  if(masteryGame && allLegalMoves(board,'w',castling,enPassant).length===0) recordMasteryFinished();
   if(allLegalMoves(board,'w',castling,enPassant).length===0){
     gameOver=true;
     if(inCheck(board,'w')){setStatus('😢 Mat oldun'); setMessage('Bot şahını mat etti. <b>Geri Al</b> ile farklı bir hamle dene ya da yeni oyun başlat!');}
@@ -773,7 +784,7 @@ function undoRound(){
 
 function giveHint(){
   if(gameOver||gameMode==='online'){ setMessage('🌐 Online maçta ipucu yok — adil oyun!'); return; }
-  if(turn!=='w'||gameMode==='competitive'||gameMode==='magnus'||gameMode==='local'){ return; }
+  if(turn!=='w'||gameMode==='competitive'||gameMode==='mastery'||gameMode==='local'){ return; }
   const moves=allLegalMoves(board,'w',castling,enPassant);
   if(!moves.length) return;
   const scored=moves.map(m=>{
@@ -934,13 +945,13 @@ function checkAutomaticDraw(){
   else if(halfMoves>=150) why='75 hamle boyunca piyon sürülmedi ve taş alınmadı.';
   else {const key=positionKeys[positionKeys.length-1]; if(positionKeys.filter(k=>k===key).length>=5) why='Aynı konum beş kez tekrarlandı.';}
   if(!why) return false;
-  gameOver=true; recordMagnusFinished(); setStatus('🤝 Berabere!'); setMessage('Oyun berabere: '+why); render(); return true;
+  gameOver=true; recordMasteryFinished(); setStatus('🤝 Berabere!'); setMessage('Oyun berabere: '+why); render(); return true;
 }
 function claimDraw(){
   if(gameMode==='online'){ onlineClaimDraw(); return; }
   const key=positionKeys[positionKeys.length-1];
   if(!gameOver && (gameMode==='local'||turn==='w') && (halfMoves>=100 || positionKeys.filter(k=>k===key).length>=3)){
-    gameOver=true; recordMagnusFinished(); setStatus('🤝 Berabere!'); setMessage(halfMoves>=100?'50 hamle kuralıyla beraberlik talep ettin.':'Aynı konum üç kez tekrarlandığı için beraberlik talep ettin.'); render();
+    gameOver=true; recordMasteryFinished(); setStatus('🤝 Berabere!'); setMessage(halfMoves>=100?'50 hamle kuralıyla beraberlik talep ettin.':'Aynı konum üç kez tekrarlandığı için beraberlik talep ettin.'); render();
   }
 }
 
@@ -951,14 +962,14 @@ function renderMode(){
     learning:['Kolay','🌱 <b>Öğrenme:</b> kolay bota karşı oyna; hamle noktaları, açıklamalar ve ipuçları sana yol göstersin.'],
     practice:['Orta','🎯 <b>Pratik:</b> daha dikkatli bir bota karşı öğrendiklerini uygula; açıklamalar ve ipucu açık.'],
     competitive:['Daha güçlü','🏆 <b>Rekabetçi:</b> daha güçlü bota karşı oyna. İpucu kapalı; istersen son hamleni geri alabilirsin.'],
-    magnus:['👑 Şampiyon botu','👑 <b>Magnus Avcısı:</b> Gerçek bir şampiyonu yenmek garanti değildir — ama taktik bulmacaları, tuzaklar, oyun sonu dersleri ve kademeli bot maçlarıyla kendini geliştirebilirsin. İpucu kapalı, geri alma açık.'],
+    mastery:['👑 Şampiyon botu','👑 <b>Ustalık Yolculuğu:</b> Belirli bir sonucu garanti etmek mümkün değildir — ama taktik bulmacaları, tuzaklar, oyun sonu dersleri ve kademeli bot maçlarıyla kendini geliştirebilirsin. İpucu kapalı, geri alma açık.'],
     online:['Online','🌐 <b>Online:</b> arkadaşınla internetten oyna. Oda kur, kodu paylaş; arkadaşın katılsın. Tahta, saatler ve sonuç sunucudan gelen ortak durumla güncellenir. Bağlantı kesilirse istemci yeniden bağlanmayı ve durumu tekrar almayı dener.']
   };
   document.querySelectorAll('.mode').forEach(b=>b.classList.toggle('active',b.dataset.mode===gameMode));
   document.getElementById('modeDesc').innerHTML=meta[gameMode][1];
   document.getElementById('modeTitle').textContent=gameMode==='local'?'Aynı cihazda iki kişilik oyun':(gameMode==='online'?'İnternetten arkadaşınla oyna':'Bota karşı oyun modu');
-  document.getElementById('botLevel').textContent=gameMode==='magnus'?['Başlangıç botu','Orta bot','Güçlü bot','En güçlü bot','En güçlü bot'][magnusStage()]:meta[gameMode][0];
-  document.getElementById('hintBtn').disabled=(gameMode==='competitive'||gameMode==='magnus'||gameMode==='local'||gameMode==='online');
+  document.getElementById('botLevel').textContent=gameMode==='mastery'?['Başlangıç botu','Orta bot','Güçlü bot','En güçlü bot','En güçlü bot'][masteryStage()]:meta[gameMode][0];
+  document.getElementById('hintBtn').disabled=(gameMode==='competitive'||gameMode==='mastery'||gameMode==='local'||gameMode==='online');
   document.getElementById('botLevel').classList.toggle('hidden',gameMode==='local'||gameMode==='online');
   document.getElementById('undoBtn').disabled=(gameMode==='online')?true:historySnapshots.length===0;
   const _oc=document.getElementById('topClock'), _ob=document.getElementById('bottomClock');
@@ -975,10 +986,10 @@ function renderMode(){
   document.getElementById('rotateBtn').classList.toggle('hidden',!(gameMode==='local'||gameMode==='online'));
   renderQuest();
 }
-function magnusStage(){
+function masteryStage(){
   const puzzlesDone=PUZZLES_REAL.filter(pz=>puzzleSolved[pz.id]).length;
   let matchDone=false;
-  try{ matchDone=localStorage.getItem('chessMagnusMatch')==='1'; }catch(e){}
+  try{ matchDone=localStorage.getItem('chessMasteryMatch')==='1'; }catch(e){}
   if(!puzzleSolved.p1) return 0;
   if(puzzlesDone<2 || !programDone.open) return 1;
   if(puzzlesDone<4 || !programDone.pawn) return 2;
@@ -986,9 +997,9 @@ function magnusStage(){
   return 4;
 }
 function renderQuest(){
-  const box=document.getElementById('magnusQuest'); if(!box) return;
-  if(gameMode!=='magnus'){ box.classList.add('hidden'); box.innerHTML=''; return; }
-  const st=magnusStage();
+  const box=document.getElementById('masteryQuest'); if(!box) return;
+  if(gameMode!=='mastery'){ box.classList.add('hidden'); box.innerHTML=''; return; }
+  const st=masteryStage();
   const stages=[
     '1. Aşama — <b>Isınma:</b> Taktik sekmesindeki ilk bulmacayı çöz; başlangıç botuyla oyna.',
     '2. Aşama — <b>Tuzak avcısı:</b> Toplam 2 bulmaca çöz ve programda “açılış tuzağı” maddesini işaretle.',
@@ -998,7 +1009,7 @@ function renderQuest(){
   ];
   const pct=[12,35,60,85,100][st];
   box.classList.remove('hidden');
-  box.innerHTML=`👑 <b>Magnus Avcısı görevi</b><br>${stages[st]}<br><span style="color:var(--muted)">Taktik sekmesinden bulmacaları çöz; ilerlemen cihazında saklanır.</span><div class="prog"><div style="width:${pct}%"></div></div>`;
+  box.innerHTML=`👑 <b>Ustalık Yolculuğu görevi</b><br>${stages[st]}<br><span style="color:var(--muted)">Taktik sekmesinden bulmacaları çöz; ilerlemen cihazında saklanır.</span><div class="prog"><div style="width:${pct}%"></div></div>`;
 }
 function changeMode(mode){
   if(mode===gameMode) return;
@@ -1035,9 +1046,9 @@ function showCompleteLessons(){
   var MAX_CANDIDATES = 28;
   var MAX_REPLY_CANDIDATES = 18;
   var SEARCH_BUDGET_MS = 90;
-  var MAGNUS_CANDIDATES = 40;
-  var MAGNUS_REPLY_CANDIDATES = 26;
-  var MAGNUS_BUDGET_MS = 600;
+  var MASTERY_CANDIDATES = 40;
+  var MASTERY_REPLY_CANDIDATES = 26;
+  var MASTERY_BUDGET_MS = 600;
 
   function cbfCloneBoard(bd) {
     return Array.isArray(bd) ? bd.slice() : [];
@@ -1161,11 +1172,11 @@ function showCompleteLessons(){
 
   function cbfSearchRoot(bd, moves, color, cast, ep, started, strong) {
     var ranked = cbfSortMoves(bd, moves, color, cast, ep);
-    var limit = Math.min(strong ? MAGNUS_CANDIDATES : MAX_CANDIDATES, ranked.length);
+    var limit = Math.min(strong ? MASTERY_CANDIDATES : MAX_CANDIDATES, ranked.length);
     var best = ranked.length ? ranked[0].move : null;
     var bestScore = -Infinity;
     for (var i = 0; i < limit; i += 1) {
-      if (Date.now() - started > (strong ? MAGNUS_BUDGET_MS : SEARCH_BUDGET_MS)) break;
+      if (Date.now() - started > (strong ? MASTERY_BUDGET_MS : SEARCH_BUDGET_MS)) break;
       var item = ranked[i];
       var after = cbfMakeAfter(bd, item.move);
       var nextCast = cbfUpdatedCastling(cast, bd, item.move);
@@ -1173,9 +1184,9 @@ function showCompleteLessons(){
       var replies = cbfLegalMoves(after, cbfOther(color), nextCast, nextEp);
       var replyRanked = cbfSortMoves(after, replies, cbfOther(color), nextCast, nextEp);
       var worstReply = 0;
-      var replyLimit = Math.min(strong ? MAGNUS_REPLY_CANDIDATES : MAX_REPLY_CANDIDATES, replyRanked.length);
+      var replyLimit = Math.min(strong ? MASTERY_REPLY_CANDIDATES : MAX_REPLY_CANDIDATES, replyRanked.length);
       for (var j = 0; j < replyLimit; j += 1) {
-        if (Date.now() - started > (strong ? MAGNUS_BUDGET_MS : SEARCH_BUDGET_MS)) break;
+        if (Date.now() - started > (strong ? MASTERY_BUDGET_MS : SEARCH_BUDGET_MS)) break;
         var reply = replyRanked[j].move;
         var replyAfter = cbfMakeAfter(after, reply);
         var replyScore = cbfFastScore(after, reply, replyAfter, cbfOther(color), nextCast, nextEp);
@@ -1198,7 +1209,7 @@ function showCompleteLessons(){
     if (!Array.isArray(bd) || typeof root.allLegalMoves !== "function") return null;
     var moves = cbfLegalMoves(bd, "b", cast, ep);
     if (!moves.length) return null;
-    var normalized = mode === "learning" || mode === "practice" || mode === "competitive" || mode === "magnus" ? mode : "practice";
+    var normalized = mode === "learning" || mode === "practice" || mode === "competitive" || mode === "mastery" ? mode : "practice";
     if (normalized === "learning") {
       /* Easy mode: mostly quiet, low-value moves; retain legal randomness. */
       var quiet = moves.filter(function (m) { return !bd[m.to]; });
@@ -1210,8 +1221,8 @@ function showCompleteLessons(){
       var pool = ranked.slice(0, Math.min(8, ranked.length));
       return cbfPickRandom(pool.length ? pool : ranked).move;
     }
-    if (normalized === "magnus") {
-      /* Magnus Avcısı: strongest app bot — wider search, mate/check seeking, no randomness. */
+    if (normalized === "mastery") {
+      /* Ustalık Yolculuğu: strongest app bot — wider search, mate/check seeking, no randomness. */
       var mateMove = null;
       for (var mi = 0; mi < moves.length; mi += 1) {
         var mAfter = cbfMakeAfter(bd, moves[mi]);
@@ -1531,12 +1542,12 @@ const PROGRAM_ITEMS=[
  {id:'pin', label:'Şiş ve bağlama: fil/kale ile arkadaki değerli taşı gör.'},
  {id:'pawn', label:'Geçer piyon görevi: piyonunu terfi karesine kadar sürmeyi planla.'},
  {id:'endgame', label:'Oyun sonu: şah + vezirle matı 10 hamlede bulmayı öğren.'},
- {id:'match', label:'Şampiyonluk maçı: Magnus Avcısı modunda en güçlü bota karşı tam maç oyna.'}
+ {id:'match', label:'Ustalık maçı: Ustalık Yolculuğu modunda en güçlü bota karşı tam maç oyna.'}
 ];
 function renderProgram(){
   document.getElementById('programList').innerHTML=PROGRAM_ITEMS.map(it=>`
     <label class="checkline"><input type="checkbox" ${programDone[it.id]?'checked':''} onchange="toggleProgram('${it.id}',this.checked)"><span>${it.label}</span></label>`).join('')+
-    `<p style="font-size:13px;color:var(--muted)">İşaretlediğin maddeler bu cihazda saklanır. Magnus Avcısı modunda aşamaların koşullarını takip edebilirsin.</p>`;
+    `<p style="font-size:13px;color:var(--muted)">İşaretlediğin maddeler bu cihazda saklanır. Ustalık Yolculuğu modunda aşamaların koşullarını takip edebilirsin.</p>`;
 }
 const ADVANCED_LESSONS = [
   {
@@ -1595,7 +1606,7 @@ function dismissSplash(){
 function openMainMenu(){ playSound('click'); document.getElementById('mainMenu').classList.remove('hidden'); }
 function menuChoose(what){
   playSound('click');
-  if(['learning','local','magnus','online'].includes(what)){
+  if(['learning','local','mastery','online'].includes(what)){
     showTab('play');
     if(gameMode!==what){ changeMode(what); if(gameMode!==what) return; }
   } else showTab(what);
@@ -1826,7 +1837,7 @@ if(document.addEventListener) document.addEventListener('visibilitychange',()=>{
 if(window.addEventListener) window.addEventListener('pageshow',()=>{ if(gameMode==='online'&&onlineRoom){ onlineRefreshState(); onlineConnectWs(); } });
 
 // ---------- 🔄 Otomatik güncelleme denetimi ----------
-const APP_VERSION='1.1.1';
+const APP_VERSION='1.1.2';
 const UPDATE_REPO='satrancakademi2027/satranc-akademi';
 const UPDATE_PLATFORM=(()=>{ const ua=(typeof navigator!=='undefined'&&navigator.userAgent)||''; return /Windows/i.test(ua)?'windows':(/Android/i.test(ua)?'android':'other'); })();
 function renderUpdateSetting(){

@@ -7,7 +7,7 @@ Türkçe, yeni başlayanlar için satranç öğrenme uygulaması. Telefonda, bil
 - Taşa dokununca yasal hamlelerin gösterilmesi, hamle açıklamaları ve ipuçları
 - Taş dersleri + sıfırdan satranç rehberi (rok, geçerken alma, terfi, pat, taktikler…)
 - Botla oyun: Öğrenme (kolay), Pratik (orta), Rekabetçi (daha güçlü)
-- 👑 **Magnus Avcısı**: 4 taktik bulmaca, 5 ileri seviye ders, kademeli görev programı ve şampiyon botuna karşı maçlar. *Not: Bu moddaki bot, uygulamanın içindeki bir eğitim botudur; gerçek Magnus Carlsen değildir ve onu yenmeyi garanti etmez.*
+- 👑 **Ustalık Yolculuğu**: 4 taktik bulmaca, 5 ileri seviye ders, kademeli görev programı ve güçlü eğitim botuna karşı maçlar. *Not: Bu moddaki bot, uygulamanın içindeki bir eğitim botudur; belirli bir sonucu garanti etmez.*
 - 👥 **İki kişilik**: Aynı cihazda beyaz–siyah sırayla, bot yok. Tahtayı döndürme, hamle geçmişi ve geri alma.
 - 🌐 **Online**: Arkadaşınla internetten oyna — oda kur, 6 harfli kodu paylaş, arkadaşın katılsın. Tahta, saatler (10 dk + hamle başına 2 sn) ve sonuç **sunucuda** tutulur; her hamle sunucuda doğrulanır, uydurma hamle geçmez. Terk, beraberlik teklifi/kabul/ret, rövanş (renkler takas edilir). Kopan oyuncu bağlandığında maça kaldığı yerden döner; süre dolarsa saat kuralı devreye girer.
 - 🔄 **Otomatik güncelleme denetimi**: Uygulama açılışta GitHub'daki en yeni sürümü kontrol eder; yeni sürüm varsa haber verir ve indirme bağlantısını gösterir (arayüzden aç/kapat + "Şimdi denetle" düğmesi var). Not: Android'de yan yüklenen APK kendini sessizce güncelleyemez — güncellemeyi yine senin kurman gerekir.
