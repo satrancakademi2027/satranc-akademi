@@ -19,7 +19,7 @@ Türkçe, yeni başlayanlar için satranç öğrenme uygulaması. Telefonda, bil
 
 | Platform | Nasıl |
 |---|---|
-| Web | https://satranc-online.excessive-swing.workers.dev — bağlantısı olan herkes açabilir (site + online sunucusu aynı adreste) |
+| Web | https://satranc-online.satranc-akademi2027.workers.dev — bağlantısı olan herkes açabilir (site + online sunucusu aynı adreste) |
 | Windows (.exe) | Releases bölümünden Tauri `.exe`/kurulum (hafif, ~birkaç MB) ya da Electron portable `.exe` (daha büyük) |
 | Linux | Releases bölümünden AppImage |
 | Android | Releases bölümünden `satranc-akademi.apk`. Önceki yerel APK ile aynı imzalıdır; GitHub'daki v1.0.0 APK'sı farklı imzalı olduğundan onun üzerine kurulamaz. Yeniden kurmak uygulamanın yerel verilerini siler. |

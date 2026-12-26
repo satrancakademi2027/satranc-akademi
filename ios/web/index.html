@@ -1618,7 +1618,7 @@ document.addEventListener('keydown',e=>{ if(!splashDismissed&&(e.key==='Enter'||
 
 
 // ---------- 🌐 Online maç (sunucu-otoriter) ----------
-const ONLINE_API_FALLBACK='https://satranc-online.excessive-swing.workers.dev';
+const ONLINE_API_FALLBACK='https://satranc-online.satranc-akademi2027.workers.dev';
 const ONLINE_HOST=String(location.hostname||'').toLowerCase();
 const ONLINE_SAME_ORIGIN=/^https?:$/.test(location.protocol)&&ONLINE_HOST&&!['localhost','127.0.0.1','tauri.localhost'].includes(ONLINE_HOST)&&!ONLINE_HOST.endsWith('.localhost')&&!ONLINE_HOST.endsWith('.github.io');
 const ONLINE_API=ONLINE_SAME_ORIGIN?'':ONLINE_API_FALLBACK;
@@ -1837,7 +1837,7 @@ if(document.addEventListener) document.addEventListener('visibilitychange',()=>{
 if(window.addEventListener) window.addEventListener('pageshow',()=>{ if(gameMode==='online'&&onlineRoom){ onlineRefreshState(); onlineConnectWs(); } });
 
 // ---------- 🔄 Otomatik güncelleme denetimi ----------
-const APP_VERSION='1.1.2';
+const APP_VERSION='1.1.3';
 const UPDATE_REPO='satrancakademi2027/satranc-akademi';
 const UPDATE_PLATFORM=(()=>{ const ua=(typeof navigator!=='undefined'&&navigator.userAgent)||''; return /Windows/i.test(ua)?'windows':(/Android/i.test(ua)?'android':'other'); })();
 function renderUpdateSetting(){
