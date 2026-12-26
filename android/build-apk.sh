@@ -40,14 +40,23 @@ done
 mkdir -p "$WORK/src/com/satranc/ogrenme" "$WORK/res/values" "$WORK/assets"
 cp "$APP_HTML" "$WORK/assets/index.html"
 
+mkdir -p "$WORK/res/xml"
+cat > "$WORK/res/xml/file_paths.xml" <<'EOF'
+<?xml version="1.0" encoding="utf-8"?>
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <cache-path name="updates" path="updates/" />
+</paths>
+EOF
+
 cat > "$WORK/AndroidManifest.xml" <<'EOF'
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.satranc.ogrenme"
-    android:versionCode="5"
-    android:versionName="1.1.3">
+    android:versionCode="6"
+    android:versionName="1.1.4">
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="35" />
     <application
         android:theme="@style/AppTheme"
@@ -64,6 +73,13 @@ cat > "$WORK/AndroidManifest.xml" <<'EOF'
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <provider
+            android:name=".UpdateFileProvider"
+            android:authorities="com.satranc.ogrenme.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" />
+        </provider>
     </application>
 </manifest>
 EOF
@@ -88,13 +104,117 @@ import android.app.Activity;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Build;
+import android.provider.Settings;
 import android.view.Window;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 public final class MainActivity extends Activity {
     private WebView webView;
+    private final AtomicBoolean updating = new AtomicBoolean(false);
+    private File pendingApk;
+
+    public static final class UpdateFileProvider extends android.content.ContentProvider {
+        private static final String AUTHORITY = "com.satranc.ogrenme.fileprovider";
+        @Override public boolean onCreate() { return true; }
+        @Override public android.database.Cursor query(Uri uri, String[] projection, String selection, String[] selectionArgs, String sortOrder) { return null; }
+        @Override public String getType(Uri uri) { return "application/vnd.android.package-archive"; }
+        @Override public Uri insert(Uri uri, android.content.ContentValues values) { return null; }
+        @Override public int delete(Uri uri, String selection, String[] selectionArgs) { return 0; }
+        @Override public int update(Uri uri, android.content.ContentValues values, String selection, String[] selectionArgs) { return 0; }
+        @Override public android.os.ParcelFileDescriptor openFile(Uri uri, String mode) throws java.io.FileNotFoundException {
+            File dir = new File(getContext().getCacheDir(), "updates");
+            File file = new File(dir, "satranc-akademi.apk");
+            if (!file.exists()) throw new java.io.FileNotFoundException("update apk");
+            return android.os.ParcelFileDescriptor.open(file, android.os.ParcelFileDescriptor.MODE_READ_ONLY);
+        }
+        static Uri uriFor(File file) { return Uri.parse("content://" + AUTHORITY + "/updates/" + Uri.encode(file.getName())); }
+    }
+
+    public final class UpdateBridge {
+        @JavascriptInterface
+        public String installApk(String value) {
+            if (!updating.compareAndSet(false, true)) return "busy";
+            try {
+                Uri uri = Uri.parse(value == null ? "" : value.trim());
+                String host = uri.getHost() == null ? "" : uri.getHost();
+                String path = uri.getPath() == null ? "" : uri.getPath();
+                if (!"https".equals(uri.getScheme()) || !"github.com".equals(host) || !path.contains("/releases/") || !path.toLowerCase().endsWith(".apk")) {
+                    updating.set(false);
+                    return "invalid";
+                }
+                final boolean canInstall = Build.VERSION.SDK_INT < 26 || getPackageManager().canRequestPackageInstalls();
+                if (!canInstall) {
+                    Intent permission = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName()));
+                    permission.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(permission);
+                }
+                new Thread(() -> {
+                    try {
+                        File dir = new File(getCacheDir(), "updates");
+                        if (!dir.exists()) dir.mkdirs();
+                        File out = new File(dir, "satranc-akademi.apk");
+                        HttpURLConnection connection = (HttpURLConnection) new URL(value.trim()).openConnection();
+                        connection.setInstanceFollowRedirects(true);
+                        connection.setConnectTimeout(20000);
+                        connection.setReadTimeout(60000);
+                        connection.setRequestProperty("User-Agent", "Satranç Öğrenme");
+                        InputStream input = connection.getInputStream();
+                        FileOutputStream output = new FileOutputStream(out);
+                        byte[] buffer = new byte[8192];
+                        int read;
+                        while ((read = input.read(buffer)) != -1) output.write(buffer, 0, read);
+                        output.flush();
+                        output.close();
+                        input.close();
+                        connection.disconnect();
+                        pendingApk = out;
+                        runOnUiThread(() -> {
+                            updating.set(false);
+                            if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
+                                setMessage("📥 Güncelleme indi. Kurulum iznini açıp yeniden “Şimdi uygulamadan güncelle”ye dokun.");
+                            } else {
+                                openInstaller(out);
+                            }
+                        });
+                    } catch (Exception e) {
+                        updating.set(false);
+                        runOnUiThread(() -> setMessage("⚠️ Güncelleme indirilemedi — internet bağlantını kontrol edip yeniden dene."));
+                    }
+                }).start();
+                return canInstall ? "started" : "permission";
+            } catch (Exception e) {
+                updating.set(false);
+                return "invalid";
+            }
+        }
+
+        private void openInstaller(File apk) {
+            try {
+                Uri uri = UpdateFileProvider.uriFor(apk);
+                Intent intent = new Intent(Intent.ACTION_VIEW);
+                intent.setDataAndType(uri, "application/vnd.android.package-archive");
+                intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(intent);
+                setMessage("📦 Kurulum ekranı açıldı. Kurulumu onaylaman yeterli.");
+            } catch (Exception e) {
+                setMessage("⚠️ Kurulum ekranı açılamadı. Bir kez daha dene.");
+            }
+        }
+
+        private void setMessage(String text) {
+            if (webView != null) webView.evaluateJavascript("window.__setUpdateMessage&&window.__setUpdateMessage(" + org.json.JSONObject.quote(text) + ")", null);
+        }
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -116,12 +236,13 @@ public final class MainActivity extends Activity {
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
+        settings.setAllowFileAccessFromFileURLs(false);
+        settings.setAllowUniversalAccessFromFileURLs(false);
         settings.setAllowFileAccess(true);
-        settings.setAllowFileAccessFromFileURLs(true);
-        settings.setAllowUniversalAccessFromFileURLs(true);
         settings.setAllowContentAccess(false);
         settings.setBuiltInZoomControls(false);
         settings.setDisplayZoomControls(false);
+        webView.addJavascriptInterface(new UpdateBridge(), "AndroidAppUpdater");
         setContentView(webView);
         webView.loadUrl("file:///android_asset/index.html");
     }

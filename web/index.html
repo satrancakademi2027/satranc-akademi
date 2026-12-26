@@ -1837,9 +1837,23 @@ if(document.addEventListener) document.addEventListener('visibilitychange',()=>{
 if(window.addEventListener) window.addEventListener('pageshow',()=>{ if(gameMode==='online'&&onlineRoom){ onlineRefreshState(); onlineConnectWs(); } });
 
 // ---------- 🔄 Otomatik güncelleme denetimi ----------
-const APP_VERSION='1.1.3';
+const APP_VERSION='1.1.4';
 const UPDATE_REPO='satrancakademi2027/satranc-akademi';
 const UPDATE_PLATFORM=(()=>{ const ua=(typeof navigator!=='undefined'&&navigator.userAgent)||''; return /Windows/i.test(ua)?'windows':(/Android/i.test(ua)?'android':'other'); })();
+let pendingUpdateDownload=null;
+window.__setUpdateMessage=text=>setMessage(onlineEscape(text));
+function hasInAppUpdater(){ return !!(window.AndroidAppUpdater&&typeof window.AndroidAppUpdater.installApk==='function'); }
+function startInAppUpdate(){
+  if(!pendingUpdateDownload){ setMessage('⚠️ Önce güncelleme denetimi yapılsın.'); return; }
+  if(hasInAppUpdater()){
+    const result=window.AndroidAppUpdater.installApk(pendingUpdateDownload);
+    if(result==='started'){ setMessage('📥 Güncelleme indiriliyor… Android kurulum ekranı açılacak; kurulumu onaylaman yeterli.'); return; }
+    if(result==='permission'){ setMessage('📥 Güncelleme indiriliyor… Kurulum izni ekranı açılırsa “İzin ver”e dokun; indirme bitince kurulum ekranı açılacak.'); return; }
+    if(result==='busy'){ setMessage('📥 Güncelleme zaten indiriliyor.'); return; }
+  }
+  const a=document.createElement('a'); a.href=pendingUpdateDownload; a.download='satranc-akademi.apk'; document.body.appendChild(a); a.click(); a.remove();
+  setMessage('📥 İndirme başladı. İndirme bildirimindeki dosyaya dokunup kurulumu onaylaman yeterli.');
+}
 function renderUpdateSetting(){
   const row=document.getElementById('updateRow'); if(!row) return;
   row.innerHTML='🔄 Otomatik güncelleme denetimi: <b>'+(onlineAutoUpdate?'Açık':'Kapalı')+'</b> <button type="button" class="sound-btn" onclick="toggleAutoUpdate()">'+(onlineAutoUpdate?'Kapat':'Aç')+'</button> <button type="button" class="sound-btn" onclick="checkForUpdate(true)">Şimdi denetle</button> <span id="updateInfo" style="color:var(--muted)"></span>';
@@ -1860,18 +1874,18 @@ async function checkForUpdate(manual){
     const latest=(d.tag_name||'').replace(/^v/,'');
     if(latest&&compareVersions(latest,APP_VERSION)>0){
       const assets=Array.isArray(d.assets)?d.assets:[];
-      const wanted=UPDATE_PLATFORM==='android'?assets.find(a=>/\.apk$/i.test(a.name)):UPDATE_PLATFORM==='windows'?assets.find(a=>/\.(msi|exe|zip)$/i.test(a.name)):null;
+      const wanted=UPDATE_PLATFORM==='android'?assets.find(a=>/\.apk$/i.test(a.name)):UPDATE_PLATFORM==='windows'?assets.find(a=>/\.(msi|exe|zip)$/i.test(a.name)):(assets.find(a=>/\.apk$/i.test(a.name))||assets.find(a=>/\.(msi|exe|zip)$/i.test(a.name)));
       const trustedReleaseUrl=value=>{ try{ const u=new URL(value); return u.protocol==='https:'&&u.hostname==='github.com'&&u.pathname.startsWith('/'+UPDATE_REPO+'/releases/')?u.href:''; }catch(e){ return ''; } };
       const url=trustedReleaseUrl(wanted&&wanted.browser_download_url)||trustedReleaseUrl(d.html_url);
+      pendingUpdateDownload=url||null;
       if(info) info.textContent='🆕 Yeni sürüm v'+latest+' çıktı!';
       setMessage('🆕 <b>Yeni sürüm var: v'+onlineEscape(latest)+'!</b> ');
       const msg=document.getElementById('message');
-      if(url){ const a=document.createElement('a'); a.href=url; if(UPDATE_PLATFORM!=='android') a.target='_blank'; a.rel='noopener noreferrer'; a.textContent='İndirme sayfasını aç'; msg.appendChild(a); }
-      if(UPDATE_PLATFORM==='android'&&wanted) msg.appendChild(document.createTextNode(' (Android APK)'));
-      else if(UPDATE_PLATFORM==='windows'&&wanted) msg.appendChild(document.createTextNode(' (Windows paketi)'));
-      else msg.appendChild(document.createTextNode(' (platformuna uygun dosya için release sayfası)'));
+      if(url){ const b=document.createElement('button'); b.type='button'; b.className='sound-btn'; b.textContent='⬇️ Şimdi uygulamadan güncelle'; b.onclick=startInAppUpdate; msg.appendChild(document.createTextNode(' ')); msg.appendChild(b); msg.appendChild(document.createTextNode(' İndirilecek: '+(wanted?onlineEscape(wanted.name):'güncelleme paketi')+'.')); }
+      else msg.appendChild(document.createTextNode(' Güncelleme dosyası bulunamadı.'));
       playSound('correct');
     } else {
+      pendingUpdateDownload=null;
       if(info) info.textContent='✓ Güncelsin (v'+APP_VERSION+')';
       if(manual) setMessage('✅ Uygulaman güncel: <b>v'+APP_VERSION+'</b>.');
     }
